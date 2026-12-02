@@ -4,6 +4,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { telnyxRouter } from "./telnyx/routes";
+import { mcpParseError, mountMcp } from "./mcp/admin-mcp";
 
 const app: Express = express();
 
@@ -36,5 +37,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+mountMcp(app);
+app.use(mcpParseError);
 
 export default app;

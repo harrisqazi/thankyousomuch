@@ -7,6 +7,8 @@
     { "source": "/webhooks/telnyx/:path*", "destination": "/api/webhooks/telnyx/:path*" },
     { "source": "/health/inbound", "destination": "/api/health/inbound" },
     { "source": "/health", "destination": "/api/health" },
+    { "source": "/mcp", "destination": "/api/mcp" },
+    { "source": "/mcp/", "destination": "/api/mcp" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/privacy/", "destination": "/privacy.html" },
     { "source": "/sms-terms", "destination": "/sms-terms.html" },
@@ -21,6 +23,7 @@
     "api/voice/incoming.js": { "maxDuration": 60 },
     "api/voice/selection.js": { "maxDuration": 60 },
     "api/webhooks/telnyx/messaging.js": { "maxDuration": 60 },
-    "api/health/inbound.js": { "maxDuration": 60 }
+    "api/health/inbound.js": { "maxDuration": 60 },
+    "api/mcp.js": { "maxDuration": 60 }
   }
 }
