@@ -6,7 +6,10 @@ import { normalizeDemoState, type DemoState, type LeadDetails } from "../telnyx/
 const SERVER_NAME = "thankyousomuch";
 const SERVER_VERSION = "1.0.0";
 const INSTRUCTIONS =
-  "Read-only Thank You So Much admin data. Call list_recent_leads for website inquiries and SMS leads, get_lead with an id from that list, and list_bookings for booked SMS appointments plus recent texts. Never invent a lead, phone number, or booking. These tools cannot send messages, change records, or reveal API keys.";
+  "Read-only Thank You So Much admin data. Call export_outreach for the outreach list (name, business, phone, email, paid, service). Call list_recent_leads for recent website inquiries and SMS leads, get_lead with an id from that list, and list_bookings for booked SMS appointments plus recent texts. Never invent a lead, phone number, booking, or payment. These tools cannot send messages, change records, or reveal API keys.";
+
+export const OUTREACH_NOTE =
+  "paid is yes only when a stored record shows a Stripe payment succeeded. There is no Stripe webhook today, so payment success is not recorded and paid is unknown.";
 
 const SECRET_KEY =
   /(api[-_]?key|secret|password|passwd|token|authorization|credential|private[-_]?key|database[-_]?url|smtp|^BLOB_|^TELNYX_|^RESEND_|^GMAIL_|^TYSM_|^ADMIN_)/i;
@@ -17,9 +20,10 @@ export type AdminSnapshot = {
   inquiries: Record<string, unknown>[];
   states: Array<{ businessId: string; state: DemoState }>;
   unavailable: Array<"inquiries" | "sms">;
+  inquiriesTruncated?: boolean;
 };
 
-export type LoadQuery = { inquiryLimit: number; leadId?: string };
+export type LoadQuery = { inquiryLimit: number; leadId?: string; allInquiries?: boolean };
 
 type Json = Record<string, unknown>;
 type HeaderSource = { get(name: string): string | undefined };
@@ -84,6 +88,14 @@ const TOOLS = [
       },
       additionalProperties: false,
     },
+    annotations: READ_ONLY,
+  },
+  {
+    name: "export_outreach",
+    title: "Export outreach list",
+    description:
+      "Export one outreach list of website inquiries and SMS leads. Each row has name, business, contact phone and email, paid (yes only if a stored Stripe payment succeeded, otherwise unknown), service, and other stored details that help outreach. It does not send messages or mark anyone paid.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: READ_ONLY,
   },
 ];
@@ -237,6 +249,154 @@ function leadTime(lead: { latestMessageAt?: string; appointment?: LeadDetails["a
   return lead.appointment?.bookedAt || lead.latestMessageAt || lead.submittedAt || "";
 }
 
+function textOf(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function phoneDigits(value: unknown): string {
+  const digits = textOf(value).replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) return digits.slice(1);
+  return digits.length >= 10 ? digits.slice(-10) : "";
+}
+
+function stripeSucceeded(value: unknown, depth = 0): boolean {
+  if (depth > 4 || value == null) return false;
+  if (typeof value === "string") return /^(paid|succeeded|success)$/i.test(value.trim());
+  if (typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some((item) => stripeSucceeded(item, depth + 1));
+  return Object.values(value).some((item) => stripeSucceeded(item, depth + 1));
+}
+
+/** Yes only for a stored Stripe success. Checkout started, a bare paid flag, or a missing webhook are unknown. */
+export function paidFromRecord(record: Record<string, unknown>): "yes" | "unknown" {
+  for (const [key, value] of Object.entries(record)) {
+    if (!/stripe/i.test(key)) continue;
+    if (stripeSucceeded(value)) return "yes";
+  }
+  return "unknown";
+}
+
+export type OutreachList = {
+  note: string;
+  unavailable: AdminSnapshot["unavailable"];
+  truncated: boolean;
+  contacts: Array<{
+    name: string;
+    business: string;
+    contact: { phone: string; email: string };
+    paid: "yes" | "unknown";
+    service: string;
+    source: "inquiry" | "sms" | "inquiry+sms";
+    id: string;
+    submittedAt: string;
+    message: string;
+    monthlyPrice: string;
+    setupPrice: string;
+    smsFlow: string;
+    appointment: string;
+    appointmentAt: string;
+    bookedAt: string;
+    originatingNumber: string;
+    preferredCallback: string;
+    businessId: string;
+    checkoutStarted: boolean;
+    lastInboundText: string;
+  }>;
+};
+
+function lastInbound(snapshot: AdminSnapshot, phone: string): string {
+  const want = phoneDigits(phone);
+  if (!want) return "";
+  let latest = "";
+  let text = "";
+  for (const entry of snapshot.states) {
+    for (const message of Object.values(entry.state.messages || {})) {
+      if (!message || message.direction !== "inbound" || phoneDigits(message.caller) !== want) continue;
+      if (message.at >= latest) {
+        latest = message.at;
+        text = message.text;
+      }
+    }
+  }
+  return text;
+}
+
+export function exportOutreach(snapshot: AdminSnapshot): OutreachList {
+  const smsLeads = collectSmsLeads(snapshot);
+  const usedSms = new Set<string>();
+  const contacts: OutreachList["contacts"] = [];
+
+  for (const inquiry of snapshot.inquiries) {
+    const phone = textOf(inquiry.phone) || textOf(inquiry.preferredCallbackNumber) || textOf(inquiry.originatingNumber);
+    const inquiryDigits = phoneDigits(phone);
+    const sms = inquiryDigits
+      ? smsLeads.find((lead) => !usedSms.has(lead.id)
+        && [lead.originatingNumber, lead.preferredCallbackNumber].some((value) => phoneDigits(value) === inquiryDigits))
+      : undefined;
+    if (sms) usedSms.add(sms.id);
+    const message = textOf(inquiry.message);
+    contacts.push({
+      name: textOf(inquiry.customerName) || sms?.customerName || "",
+      business: textOf(inquiry.businessName) || sms?.businessName || "",
+      contact: {
+        phone: phone || sms?.preferredCallbackNumber || sms?.originatingNumber || "",
+        email: textOf(inquiry.email),
+      },
+      paid: paidFromRecord(inquiry),
+      service: textOf(inquiry.productName) || textOf(inquiry.serviceId),
+      source: sms ? "inquiry+sms" : "inquiry",
+      id: textOf(inquiry.id),
+      submittedAt: textOf(inquiry.submittedAt) || sms?.appointment?.bookedAt || sms?.latestMessageAt || "",
+      message,
+      monthlyPrice: textOf(inquiry.monthlyPrice),
+      setupPrice: textOf(inquiry.setupPrice),
+      smsFlow: sms?.smsFlow || "",
+      appointment: sms?.appointment?.slotLabel || "",
+      appointmentAt: sms?.appointment?.at || "",
+      bookedAt: sms?.appointment?.bookedAt || "",
+      originatingNumber: sms?.originatingNumber || textOf(inquiry.originatingNumber),
+      preferredCallback: sms?.preferredCallbackNumber || textOf(inquiry.preferredCallbackNumber),
+      businessId: sms?.businessId || "",
+      checkoutStarted: /sent to checkout/i.test(message),
+      lastInboundText: lastInbound(snapshot, phone || sms?.originatingNumber || ""),
+    });
+  }
+
+  for (const lead of smsLeads) {
+    if (usedSms.has(lead.id)) continue;
+    contacts.push({
+      name: lead.customerName || "",
+      business: lead.businessName || "",
+      contact: { phone: lead.preferredCallbackNumber || lead.originatingNumber, email: "" },
+      paid: "unknown",
+      service: lead.appointment ? "SMS booking" : "SMS lead",
+      source: "sms",
+      id: lead.id,
+      submittedAt: lead.appointment?.bookedAt || lead.latestMessageAt || "",
+      message: "",
+      monthlyPrice: "",
+      setupPrice: "",
+      smsFlow: lead.smsFlow || "",
+      appointment: lead.appointment?.slotLabel || "",
+      appointmentAt: lead.appointment?.at || "",
+      bookedAt: lead.appointment?.bookedAt || "",
+      originatingNumber: lead.originatingNumber,
+      preferredCallback: lead.preferredCallbackNumber || "",
+      businessId: lead.businessId,
+      checkoutStarted: false,
+      lastInboundText: lastInbound(snapshot, lead.originatingNumber),
+    });
+  }
+
+  contacts.sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : a.submittedAt > b.submittedAt ? -1 : 0));
+  return {
+    note: OUTREACH_NOTE,
+    unavailable: snapshot.unavailable,
+    truncated: Boolean(snapshot.inquiriesTruncated),
+    contacts: publicJson(contacts) as OutreachList["contacts"],
+  };
+}
+
 export function callTool(name: string, args: Json, snapshot: AdminSnapshot, id: unknown): McpResult {
   if (name === "list_recent_leads") {
     const limit = readLimit(args, id);
@@ -271,6 +431,9 @@ export function callTool(name: string, args: Json, snapshot: AdminSnapshot, id: 
     }
     return json(200, { jsonrpc: "2.0", id, result: toolText({ lead: publicJson(lead), unavailable: snapshot.unavailable }) });
   }
+  if (name === "export_outreach") {
+    return json(200, { jsonrpc: "2.0", id, result: toolText(exportOutreach(snapshot)) });
+  }
   if (name === "list_bookings") {
     const limit = readLimit(args, id);
     if (typeof limit !== "number") return limit;
@@ -301,6 +464,7 @@ function queryFor(method: string, params: Json): LoadQuery {
     return { inquiryLimit: leadId?.startsWith("sms:") ? 0 : 1, leadId };
   }
   if (method === "list_bookings") return { inquiryLimit: 0 };
+  if (method === "export_outreach") return { inquiryLimit: 1000, allInquiries: true };
   return { inquiryLimit: limit };
 }
 
@@ -441,13 +605,15 @@ async function loadInquiries(query: LoadQuery, unavailable: AdminSnapshot["unava
     return [];
   }
   try {
-    const cap = query.leadId && !query.leadId.startsWith("sms:") ? 1000 : Math.max(query.inquiryLimit, 1);
-    if (query.leadId?.startsWith("sms:") || (query.inquiryLimit === 0 && !query.leadId)) return [];
+    const cap = query.allInquiries || (query.leadId && !query.leadId.startsWith("sms:"))
+      ? 1000
+      : Math.max(query.inquiryLimit, 1);
+    if (query.leadId?.startsWith("sms:") || (query.inquiryLimit === 0 && !query.leadId && !query.allInquiries)) return [];
     const blobs = await listPrefix("inquiries/", cap);
     blobs.sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : a.uploadedAt > b.uploadedAt ? -1 : 0));
     const chosen = query.leadId
       ? blobs.filter((blob) => blob.pathname.endsWith(`/${query.leadId}.json`)).slice(0, 1)
-      : blobs.slice(0, query.inquiryLimit);
+      : query.allInquiries ? blobs : blobs.slice(0, query.inquiryLimit);
     const inquiries: Record<string, unknown>[] = [];
     for (const blob of chosen) {
       const parsed = await readPrivateJson(blob.pathname, 1_000_000);
@@ -505,12 +671,48 @@ export async function loadAdminSnapshot(query: LoadQuery): Promise<AdminSnapshot
     loadInquiries(query, unavailable),
     loadStates(unavailable),
   ]);
-  return { inquiries, states, unavailable };
+  return {
+    inquiries,
+    states,
+    unavailable,
+    inquiriesTruncated: Boolean(query.allInquiries) && inquiries.length >= 1000,
+  };
+}
+
+function barePath(path: string): string {
+  return path.split("?")[0]?.replace(/\/+$/, "") || "/";
 }
 
 export function isMcpPath(path: string): boolean {
-  const bare = path.split("?")[0]?.replace(/\/+$/, "") || "/";
+  const bare = barePath(path);
   return bare === "/mcp" || bare === "/api/mcp";
+}
+
+export function isOutreachPath(path: string): boolean {
+  const bare = barePath(path);
+  return bare === "/admin/outreach.json" || bare === "/api/admin/outreach" || bare === "/api/admin/outreach.json";
+}
+
+export async function respondToOutreach(input: {
+  method: string;
+  headers: HeaderSource;
+  env: { ADMIN_MCP_TOKEN?: string };
+  load: (query: LoadQuery) => Promise<AdminSnapshot>;
+}): Promise<McpResult> {
+  const token = input.env.ADMIN_MCP_TOKEN?.trim();
+  if (!bearerMatches(header(input.headers, "authorization"), token)) return unauthorized();
+  if (input.method.toUpperCase() !== "GET") {
+    return json(405, { error: "Method not allowed" }, { allow: "GET" });
+  }
+  try {
+    const snapshot = await input.load({ inquiryLimit: 1000, allInquiries: true });
+    const payload = exportOutreach(snapshot);
+    const result = json(200, payload);
+    result.body = JSON.stringify(payload, null, 2);
+    return result;
+  } catch {
+    return json(200, { note: OUTREACH_NOTE, unavailable: ["inquiries", "sms"], truncated: false, contacts: [], error: "storage_unavailable" });
+  }
 }
 
 export function mountMcp(app: Express, deps?: {
@@ -519,18 +721,17 @@ export function mountMcp(app: Express, deps?: {
 }): void {
   const load = deps?.load ?? loadAdminSnapshot;
   app.use(async (req: Request, res: Response, next) => {
-    if (!isMcpPath(req.path)) {
+    const outreach = isOutreachPath(req.path);
+    if (!outreach && !isMcpPath(req.path)) {
       next();
       return;
     }
     try {
-      const result = await respondToMcp({
-        method: req.method,
-        headers: { get: (name) => req.get(name) || undefined },
-        body: req.body,
-        env: deps?.env ?? process.env,
-        load,
-      });
+      const headers = { get: (name: string) => req.get(name) || undefined };
+      const env = deps?.env ?? process.env;
+      const result = outreach
+        ? await respondToOutreach({ method: req.method, headers, env, load })
+        : await respondToMcp({ method: req.method, headers, body: req.body, env, load });
       res.status(result.status);
       for (const [key, value] of Object.entries(result.headers)) res.setHeader(key, value);
       if (result.body) res.send(result.body);
