@@ -1,6 +1,7 @@
 import {
   CONTACT_SMS_HREF,
   CONTACT_SMS_LABEL,
+  HEADER_SMS_LABEL,
   LEAD_MAGNET_DISCLOSURE,
   LEAD_MAGNET_LINE,
 } from '../legal-copy';
@@ -16,7 +17,7 @@ export function HeaderLeadMagnet() {
         className={`display text-[1.05rem] leading-none tracking-[-.04em] sm:text-xl ${smsLinkClass}`}
         data-testid="header-phone"
       >
-        {CONTACT_SMS_LABEL}
+        {HEADER_SMS_LABEL}
       </a>
       <p className="mono mt-1 max-w-[18rem] text-[.58rem] font-medium uppercase leading-snug tracking-[.08em] text-[#161616]/80 sm:max-w-none sm:text-[.62rem]">
         Opens your messages app
