@@ -92,9 +92,11 @@ export function inboundText(text: string): string {
   return text.replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
 }
 
-const greetingLead = /^(?:hi|hello|hey|how can we help)(?:[\s!.?,]|$)/i;
-const greetingBoundary = /^(?:hi|hello|hey|how can we help)\b/i;
-const greetingOnlyPattern = /^(?:hi|hello|hey|how can we help)[\s!.?,]*$/i;
+const greetingPhrase = "hi|hello|hey|how can we help|help me with my business";
+const greetingLead = new RegExp(`^(?:${greetingPhrase})(?:[\\s!.?,]|$)`, "i");
+const greetingBoundary = new RegExp(`^(?:${greetingPhrase})\\b`, "i");
+const greetingOnlyPattern = new RegExp(`^(?:${greetingPhrase})[\\s!.?,]*$`, "i");
+const greetingExact = new RegExp(`^(?:${greetingPhrase})$`, "i");
 
 export function isGreeting(text: string): boolean {
   const normalized = inboundText(text);
@@ -108,7 +110,7 @@ export function isGreetingOnly(text: string): boolean {
 export function looksLikePersonName(value: string): boolean {
   const name = inboundText(value);
   if (!name || name.length < 2 || name.length > 80) return false;
-  if (/^(?:hi|hello|hey|how can we help)$/i.test(name)) return false;
+  if (greetingExact.test(name)) return false;
   if (!/^[A-Za-z][A-Za-z' -]*$/.test(name)) return false;
   const words = name.split(/\s+/).filter(Boolean);
   if (words.length < 1 || words.length > 4) return false;
@@ -151,7 +153,7 @@ export function parseNameAndNumber(text: string, previous: LeadDetails, fallback
   if (!lead.customerName) {
     const stripped = text.replace(/\+?\d[\d().\s-]{8,16}\d/g, " ").replace(/name\s*:/i, " ");
     const name = stripped.replace(/[^A-Za-z' -]+/g, " ").replace(/\s+/g, " ").trim();
-    if (looksLikePersonName(name) || (name && !/^(?:hi|hello|hey|how can we help)$/i.test(name) && name.length >= 2 && name.length <= 80 && digits)) {
+    if (looksLikePersonName(name) || (name && !greetingExact.test(name) && name.length >= 2 && name.length <= 80 && digits)) {
       lead.customerName = name;
     }
   }

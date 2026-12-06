@@ -3,7 +3,7 @@ export const SMS_TERMS_URL = 'https://www.thankyousomuch.ai/sms-terms';
 export const CONTACT_NUMBER_DISPLAY = '(859) 715-8052';
 export const CONTACT_NUMBER_E164 = '+18597158052';
 /** iOS uses &body; Android uses ?body. `?&body=` is accepted by both. */
-export const CONTACT_SMS_HREF = 'sms:+18597158052?&body=How%20can%20we%20help%3F';
+export const CONTACT_SMS_HREF = 'sms:+18597158052?&body=help%20me%20with%20my%20business';
 export const HEADER_SMS_LABEL = 'How can we help?';
 export const CONTACT_SMS_LABEL = 'Text HI to (859) 715-8052';
 

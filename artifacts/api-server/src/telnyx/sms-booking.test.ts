@@ -37,6 +37,45 @@ test("how can we help matches HI, HELLO, and HEY with any case and optional punc
   assert.equal(isGreeting("how can we"), false);
 });
 
+const businessPhrases = [
+  "help me with my business",
+  "Help me with my business",
+  "HELP ME WITH MY BUSINESS",
+  "help me with my business!",
+  "help me with my business.",
+  "help me with my business?",
+  "help me with my business?!",
+  "  Help   me with my business.  ",
+  "\uFEFFhelp me with my business\n",
+];
+
+test("help me with my business matches HI with any case and optional punctuation", () => {
+  for (const text of businessPhrases) {
+    assert.equal(isGreeting(text), true, text);
+    assert.equal(isGreetingOnly(text), true, text);
+    assert.equal(looksLikePersonName(text), false, text);
+  }
+  assert.equal(isGreeting("help me with my business please"), true);
+  assert.equal(isGreetingOnly("help me with my business please"), false);
+  for (const text of ["help", "help?", "help me", "help me with my", "help me with my businesses"]) {
+    assert.equal(isGreeting(text), false, text);
+    assert.equal(isGreetingOnly(text), false, text);
+  }
+});
+
+test("help me with my business starts the same opener as HI", async () => {
+  const business = { ...businesses({} as NodeJS.ProcessEnv)[0], outboundSmsApproved: true };
+  const store = memoryStore();
+  const result = await recordMessage(store, business, received("Help me with my business.", business, "business-phrase"));
+  assert.equal(result.greetingMatched, true);
+  assert.equal(result.jobQueued, true);
+  const state = store.states[business.id];
+  const sms = Object.values(state.jobs).filter(job => job.kind === "sms");
+  assert.equal(sms.length, 1);
+  assert.equal(sms[0].text, inboundGreetingText);
+  assert.equal(state.leads?.[key("+12025550123")]?.smsFlow, "awaiting_details");
+});
+
 test("how can we help starts the same opener as HI", async () => {
   const business = { ...businesses({} as NodeJS.ProcessEnv)[0], outboundSmsApproved: true };
   const store = memoryStore();
@@ -69,11 +108,11 @@ function memoryStore(): StateStore & { states: Record<string, DemoState> } {
   };
 }
 
-function received(text: string, business: { number: string; profileId: string }): MessagingEvent {
+function received(text: string, business: { number: string; profileId: string }, id = "help-phrase"): MessagingEvent {
   return { data: {
-    id: "event-help-phrase", event_type: "message.received", occurred_at: "2026-10-29T12:00:00.000Z",
+    id: `event-${id}`, event_type: "message.received", occurred_at: "2026-10-29T12:00:00.000Z",
     payload: {
-      id: "help-phrase", messaging_profile_id: business.profileId, direction: "inbound",
+      id, messaging_profile_id: business.profileId, direction: "inbound",
       from: { phone_number: "+12025550123" }, to: [{ phone_number: business.number }], text,
     },
   } };
