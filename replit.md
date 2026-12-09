@@ -10,6 +10,11 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Mail MCP endpoint: `https://<TYSM-domain>/mcp/mail`
+- Vercel routes `/mcp/mail`, `/oauth/*`, and `/.well-known/*` to the Express API function.
+- Set Vercel `MCP_PUBLIC_URL` to TYSM's stable HTTPS domain and ensure `DATABASE_URL` is configured. The database stores OAuth tokens and AES-GCM-encrypted mailbox credentials.
+- Add the MCP URL in ChatGPT and sign in as `admin@thankyousomuch.ai`; mailbox credentials are entered on the authorization page and are not deployment secrets.
+- Optional Namecheap overrides: `MCP_IMAP_HOST`, `MCP_IMAP_PORT`, `MCP_SMTP_HOST`, `MCP_SMTP_PORT`, `MCP_IMAP_INBOX_FOLDER`, `MCP_IMAP_SENT_FOLDER`, `MCP_IMAP_DRAFTS_FOLDER`; default hosts are `mail.privateemail.com`.
 
 ## Stack
 
