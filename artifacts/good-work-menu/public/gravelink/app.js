@@ -109,34 +109,51 @@ const actions = (label) => `<p class="err" id="formError" role="alert"></p>
 const field = (label, name, value = "", inputType = "text", required = false, limit = 120) =>
   `<label>${label}<input name="${name}" type="${inputType}" value="${escapeHtml(value)}" maxlength="${limit}" ${required ? "required" : ""}></label>`;
 
+const personFields = (person = {}) => `
+  ${field("Full name of deceased", "personName", person.name, "text", true)}
+  ${field("Birthdate", "birthdate", person.birthdate, "date")}
+  ${field("Birthplace", "birthplace", person.birthplace)}
+  ${field("Date of death", "deathdate", person.deathdate, "date")}
+  <label>Memorial notes<textarea name="notes" rows="3" maxlength="500">${escapeHtml(person.notes)}</textarea></label>`;
+
+function readPerson({ personName, birthdate, birthplace, deathdate, notes }) {
+  return { name: personName, birthdate, birthplace, deathdate, notes };
+}
+
 function profileForm(afterSave) {
   const { me } = state;
   const listing = me?.listing;
+  const person = me?.person;
   openDialog(`<h2 id="modalTitle">${me ? "Edit profile" : "Create profile"}</h2>
     <p>Your profile is tied to this browser. Your display name appears with your listings and requests.</p>
     <form id="profileForm">
+      <label class="check"><input type="checkbox" name="host" aria-controls="propertyDetails" ${listing ? "checked" : ""}> List a property I own</label>
+      <label class="check"><input type="checkbox" name="listPerson" aria-controls="personDetails" ${person ? "checked" : ""}> List a person to bury</label>
       ${field("Display name", "name", me?.name, "text", true)}
-      <label class="check"><input type="checkbox" name="host" ${listing ? "checked" : ""}> List a property I own</label>
       <fieldset id="propertyDetails">
         <legend>Property details</legend>
-        ${field("Street address", "street", listing?.street)}
-        ${field("City", "city", listing?.city)}
-        ${field("State or region", "state", listing?.state)}
-        ${field("Contact email", "contact", listing?.contact, "email", false, 254)}
+        ${field("Street address", "street", listing?.street, "text", true)}
+        ${field("City", "city", listing?.city, "text", true)}
+        ${field("State or region", "state", listing?.state, "text", true)}
+        ${field("Contact email", "contact", listing?.contact, "email", true, 254)}
         <p>The map shows your city and region. Applicants you approve receive the street address and contact email.</p>
+      </fieldset>
+      <fieldset id="personDetails">
+        <legend>Person to bury</legend>
+        ${personFields(person ?? undefined)}
+        <p>These details are saved privately and prefill your next burial request.</p>
       </fieldset>
       ${actions("Save profile")}
     </form>`);
   const form = $("#profileForm");
   const host = form.elements.namedItem("host");
-  const fields = $("#propertyDetails");
-  const sync = () => {
-    fields.hidden = !host.checked;
-    fields.disabled = !host.checked;
-    for (const input of fields.querySelectorAll("input")) input.required = host.checked;
-  };
-  host.onchange = sync;
-  sync();
+  const listPerson = form.elements.namedItem("listPerson");
+  for (const checkbox of [host, listPerson]) {
+    const fields = document.getElementById(checkbox.getAttribute("aria-controls"));
+    const sync = () => { fields.hidden = fields.disabled = !checkbox.checked; };
+    checkbox.onchange = sync;
+    sync();
+  }
   form.onsubmit = async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(form));
@@ -144,6 +161,7 @@ function profileForm(afterSave) {
       action: "profile",
       name: values.name,
       listing: host.checked ? { street: values.street, city: values.city, state: values.state, contact: values.contact } : null,
+      person: listPerson.checked ? readPerson(values) : null,
     }, "Profile saved.", $("#formError"));
     if (saved) afterSave?.();
   };
@@ -167,15 +185,12 @@ function requestForm(listing) {
     profileForm(() => requestForm(listing));
     return;
   }
+  const mine = listing.id === state.me.id;
   openDialog(`<h2 id="modalTitle">Request a burial</h2>
     <p>${escapeHtml(locationLabel(listing))} · Hosted by ${escapeHtml(listing.name)}</p>
-    <p>The owner will review your request. If they approve, the memorial details below appear on the map.</p>
+    <p>${mine ? "You can approve the request in Burial requests to display the memorial on the map." : "The owner will review your request. If they approve, the memorial details below appear on the map."}</p>
     <form id="requestForm">
-      ${field("Full name of deceased", "name", "", "text", true)}
-      ${field("Birthdate", "birthdate", "", "date")}
-      ${field("Birthplace", "birthplace")}
-      ${field("Date of death", "deathdate", "", "date")}
-      <label>Memorial notes<textarea name="notes" rows="3" maxlength="500"></textarea></label>
+      ${personFields(state.me.person ?? undefined)}
       ${actions("Send request")}
     </form>`);
   const form = $("#requestForm");
@@ -184,14 +199,21 @@ function requestForm(listing) {
     void submit({
       action: "request",
       hostId: listing.id,
-      memorial: Object.fromEntries(new FormData(form)),
+      memorial: readPerson(Object.fromEntries(new FormData(form))),
     }, "Burial request sent.", $("#formError"));
   };
 }
 
+function confirmOwnBurial(listing) {
+  openDialog(`<h2 id="modalTitle">Do you want to bury someone on your own property?</h2>
+    <div class="actions"><button id="cancel" class="ghost">No</button><button id="confirmBurial">Yes</button></div>`);
+  $("#confirmBurial").onclick = () => requestForm(listing);
+}
+
 function reviewRequest(request) {
+  const own = request.hostId === request.requesterId;
   openDialog(`<h2 id="modalTitle">${escapeHtml(request.memorial.name)}</h2>
-    <p>Requested by ${escapeHtml(request.requesterName)}. Approving shares your property’s street address and contact email with the applicant and displays this memorial on the map.</p>
+    <p>${own ? "Approving displays this memorial on the map." : `Requested by ${escapeHtml(request.requesterName)}. Approving shares your property’s street address and contact email with the applicant and displays this memorial on the map.`}</p>
     <dl>${memorialRows(request.memorial)}</dl>
     <p class="err" id="formError" role="alert"></p>
     <div class="actions"><button id="cancel" class="ghost">Cancel</button><button id="decline" class="ghost">Decline</button><button id="approve">Approve</button></div>`);
@@ -211,13 +233,17 @@ function render() {
     const place = escapeHtml(locationLabel(listing));
     const slot = listing.memorial
       ? `<button class="slot" data-listing="${listing.id}" aria-label="View the memorial for ${escapeHtml(listing.memorial.name)}"><img src="/gravelink/grave.png" alt=""></button>`
-      : `<button class="slot" data-listing="${listing.id}" aria-label="Request a burial in ${place}" ${mine ? "disabled" : ""}>${saleSVG}</button>`;
+      : `<button class="slot" data-listing="${listing.id}" aria-label="${mine ? "Request a burial on your own property" : `Request a burial in ${place}`}">${saleSVG}</button>`;
     return `<div class="cell"><div class="house">${houseSVG}<span>${place}<br>${escapeHtml(listing.name)}</span></div>${slot}</div>`;
   }).join("") : '<p class="empty">No properties listed yet. Create a profile to add one.</p>';
 
   for (const button of $("#grid").querySelectorAll("[data-listing]")) {
     const listing = state.listings.find(item => item.id === button.dataset.listing);
-    button.onclick = () => listing.memorial ? showMemorial(listing) : requestForm(listing);
+    button.onclick = () => {
+      if (listing.memorial) showMemorial(listing);
+      else if (listing.id === state.me?.id) confirmOwnBurial(listing);
+      else requestForm(listing);
+    };
   }
 
   $("#requests").hidden = !state.requests.length;
@@ -228,7 +254,7 @@ function render() {
     const location = request.location;
     return `<article class="request">
       <p><b>${escapeHtml(request.memorial.name)}</b> · ${statusText}</p>
-      <p>${incoming ? "From" : "To"} ${escapeHtml(incoming ? request.requesterName : request.hostName)}</p>
+      <p>${request.hostId === request.requesterId ? "Your property" : `${incoming ? "From" : "To"} ${escapeHtml(incoming ? request.requesterName : request.hostName)}`}</p>
       ${location ? `<p>${escapeHtml(location.street)}, ${escapeHtml(locationLabel(location))}<br>${escapeHtml(location.contact)}</p>` : ""}
       ${pending ? `<button class="ghost" data-request="${request.id}">${incoming ? "Review request" : "Withdraw request"}</button>` : ""}
     </article>`;

@@ -22,7 +22,12 @@ const memorialSchema = z.object({
   message: "The date of death must be on or after the date of birth.",
 });
 const actionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("profile"), name: short, listing: listingSchema.nullable() }),
+  z.object({
+    action: z.literal("profile"),
+    name: short,
+    listing: listingSchema.nullable(),
+    person: memorialSchema.nullable().optional(),
+  }),
   z.object({ action: z.literal("request"), hostId: id, memorial: memorialSchema }),
   z.object({ action: z.literal("review"), requestId: id, accept: z.boolean() }),
   z.object({ action: z.literal("withdraw"), requestId: id }),
@@ -30,7 +35,7 @@ const actionSchema = z.discriminatedUnion("action", [
 
 type Listing = z.infer<typeof listingSchema>;
 type Memorial = z.infer<typeof memorialSchema>;
-type Profile = { id: string; key: string; name: string; listing: Listing | null };
+type Profile = { id: string; key: string; name: string; listing: Listing | null; person?: Memorial | null };
 type BurialRequest = {
   id: string;
   hostId: string;
@@ -62,7 +67,11 @@ function view(state: State, me?: Profile) {
       ? state.profiles.find(profile => profile.id === r.hostId)?.listing
       : undefined,
   })) : [];
-  return { me: me ? { id: me.id, name: me.name, listing: me.listing } : null, listings, requests };
+  return {
+    me: me ? { id: me.id, name: me.name, listing: me.listing, person: me.person ?? null } : null,
+    listings,
+    requests,
+  };
 }
 
 function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile) {
@@ -70,7 +79,10 @@ function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile)
     if (!me) {
       if (state.profiles.length >= 2000) return { error: "GraveLink is at capacity." };
       const token = randomBytes(32).toString("hex");
-      const profile = { id: randomUUID(), key: digest(token), name: action.name, listing: action.listing };
+      const profile: Profile = {
+        id: randomUUID(), key: digest(token), name: action.name, listing: action.listing,
+        person: action.person ?? null,
+      };
       state.profiles.push(profile);
       return { me: profile, token };
     }
@@ -89,13 +101,14 @@ function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile)
     }
     me.name = action.name;
     me.listing = action.listing;
+    if (action.person !== undefined) me.person = action.person;
     return { me };
   }
 
   if (!me) return { error: "Create a profile first.", status: 401 };
   if (action.action === "request") {
     const host = state.profiles.find(profile => profile.id === action.hostId);
-    if (!host?.listing || me.id === host.id || state.requests.some(r => r.hostId === host.id && r.status === "accepted")) {
+    if (!host?.listing || state.requests.some(r => r.hostId === host.id && r.status === "accepted")) {
       return { error: "This property is unavailable." };
     }
     if (state.requests.some(r => r.hostId === host.id && r.requesterId === me.id && r.status === "pending")) {
