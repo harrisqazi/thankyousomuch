@@ -6,11 +6,17 @@ import { z } from "zod";
 
 const short = z.string().trim().min(1).max(120);
 const id = z.string().uuid();
+const contactSchema = z.object({
+  email: z.string().trim().email().max(254),
+  phone: z.string().trim().max(40).refine(
+    value => /^\+?[0-9(). -]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, "")),
+    "Enter a valid phone number.",
+  ),
+});
 const listingSchema = z.object({
   street: short,
   city: short,
   state: short,
-  contact: z.string().trim().email().max(254),
 });
 const memorialSchema = z.object({
   name: short,
@@ -25,6 +31,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("profile"),
     name: short,
+    contact: contactSchema,
     listing: listingSchema.nullable(),
     person: memorialSchema.nullable().optional(),
   }),
@@ -33,14 +40,16 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("withdraw"), requestId: id }),
 ]);
 
-type Listing = z.infer<typeof listingSchema>;
+type Contact = z.infer<typeof contactSchema>;
+type Listing = z.infer<typeof listingSchema> & { contact: string };
 type Memorial = z.infer<typeof memorialSchema>;
-type Profile = { id: string; key: string; name: string; listing: Listing | null; person?: Memorial | null };
+type Profile = { id: string; key: string; name: string; listing: Listing | null; contact?: Contact; person?: Memorial | null };
 type BurialRequest = {
   id: string;
   hostId: string;
   requesterId: string;
   memorial: Memorial;
+  requesterContact?: Contact;
   status: "pending" | "accepted" | "declined";
 };
 type State = { profiles: Profile[]; requests: BurialRequest[] };
@@ -59,8 +68,9 @@ function view(state: State, me?: Profile) {
   const listings = state.profiles.flatMap(({ id, name, listing }) => listing ? [{
     id, name, city: listing.city, state: listing.state, memorial: occupied.get(id) ?? null,
   }] : []);
-  const requests = me ? state.requests.filter(r => r.hostId === me.id || r.requesterId === me.id).map(r => ({
+  const requests = me ? state.requests.filter(r => r.hostId === me.id || r.requesterId === me.id).map(({ requesterContact, ...r }) => ({
     ...r,
+    requesterContact: r.hostId === me.id ? requesterContact : undefined,
     hostName: names.get(r.hostId),
     requesterName: names.get(r.requesterId),
     location: r.status === "accepted" && r.requesterId === me.id
@@ -68,7 +78,7 @@ function view(state: State, me?: Profile) {
       : undefined,
   })) : [];
   return {
-    me: me ? { id: me.id, name: me.name, listing: me.listing, person: me.person ?? null } : null,
+    me: me ? { id: me.id, name: me.name, listing: me.listing, contact: me.contact ?? null, person: me.person ?? null } : null,
     listings,
     requests,
   };
@@ -76,11 +86,12 @@ function view(state: State, me?: Profile) {
 
 function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile) {
   if (action.action === "profile") {
+    const listing = action.listing && { ...action.listing, contact: action.contact.email };
     if (!me) {
       if (state.profiles.length >= 2000) return { error: "GraveLink is at capacity." };
       const token = randomBytes(32).toString("hex");
       const profile: Profile = {
-        id: randomUUID(), key: digest(token), name: action.name, listing: action.listing,
+        id: randomUUID(), key: digest(token), name: action.name, listing, contact: action.contact,
         person: action.person ?? null,
       };
       state.profiles.push(profile);
@@ -100,13 +111,15 @@ function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile)
       }
     }
     me.name = action.name;
-    me.listing = action.listing;
+    me.listing = listing;
+    me.contact = action.contact;
     if (action.person !== undefined) me.person = action.person;
     return { me };
   }
 
   if (!me) return { error: "Create a profile first.", status: 401 };
   if (action.action === "request") {
+    if (!me.contact) return { error: "Add an email and phone number to your profile before sending a request." };
     const host = state.profiles.find(profile => profile.id === action.hostId);
     if (!host?.listing || state.requests.some(r => r.hostId === host.id && r.status === "accepted")) {
       return { error: "This property is unavailable." };
@@ -117,7 +130,10 @@ function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile)
     if (state.requests.length >= 3000 || state.requests.filter(r => r.requesterId === me.id && r.status === "pending").length >= 10) {
       return { error: "The request limit has been reached." };
     }
-    state.requests.push({ id: randomUUID(), hostId: host.id, requesterId: me.id, memorial: action.memorial, status: "pending" });
+    state.requests.push({
+      id: randomUUID(), hostId: host.id, requesterId: me.id, memorial: action.memorial,
+      requesterContact: me.contact, status: "pending",
+    });
     return { me };
   }
 
