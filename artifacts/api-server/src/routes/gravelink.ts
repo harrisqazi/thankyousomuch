@@ -171,6 +171,8 @@ const blobStore: Store = {
   async read() {
     const blob = await get(blobPath(), {
       access: "private", useCache: false, abortSignal: AbortSignal.timeout(5000),
+      // Conditional writes need the ETag for the original, uncompressed representation.
+      headers: { "accept-encoding": "identity" },
     });
     if (!blob) return { state: emptyState() };
     if (blob.statusCode !== 200 || !blob.blob.etag) throw new Error("GraveLink snapshot is incomplete");
