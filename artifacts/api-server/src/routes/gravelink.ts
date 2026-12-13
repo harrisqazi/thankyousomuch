@@ -17,6 +17,7 @@ const listingSchema = z.object({
   street: short,
   city: short,
   state: short,
+  acceptingBurials: z.boolean().optional(),
 });
 const memorialSchema = z.object({
   name: short,
@@ -66,7 +67,9 @@ function view(state: State, me?: Profile) {
   const occupied = new Map(state.requests.filter(r => r.status === "accepted").map(r => [r.hostId, r.memorial]));
   const names = new Map(state.profiles.map(profile => [profile.id, profile.name]));
   const listings = state.profiles.flatMap(({ id, name, listing }) => listing ? [{
-    id, name, city: listing.city, state: listing.state, memorial: occupied.get(id) ?? null,
+    id, name, city: listing.city, state: listing.state,
+    acceptingBurials: listing.acceptingBurials !== false && !occupied.has(id),
+    memorial: occupied.get(id) ?? null,
   }] : []);
   const requests = me ? state.requests.filter(r => r.hostId === me.id || r.requesterId === me.id).map(({ requesterContact, ...r }) => ({
     ...r,
@@ -86,7 +89,11 @@ function view(state: State, me?: Profile) {
 
 function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile) {
   if (action.action === "profile") {
-    const listing = action.listing && { ...action.listing, contact: action.contact.email };
+    const listing = action.listing && {
+      ...action.listing,
+      acceptingBurials: action.listing.acceptingBurials ?? me?.listing?.acceptingBurials ?? true,
+      contact: action.contact.email,
+    };
     if (!me) {
       if (state.profiles.length >= 2000) return { error: "GraveLink is at capacity." };
       const token = randomBytes(32).toString("hex");
@@ -123,6 +130,9 @@ function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile)
     const host = state.profiles.find(profile => profile.id === action.hostId);
     if (!host?.listing || state.requests.some(r => r.hostId === host.id && r.status === "accepted")) {
       return { error: "This property is unavailable." };
+    }
+    if (host.id !== me.id && host.listing.acceptingBurials === false) {
+      return { error: "This property is not accepting new burial requests." };
     }
     if (state.requests.some(r => r.hostId === host.id && r.requesterId === me.id && r.status === "pending")) {
       return { error: "You already have a pending request for this property." };
