@@ -181,6 +181,8 @@ function profileForm(afterSave) {
       <p>When you send a burial request, the property owner receives your email and phone number.</p>
       <fieldset id="propertyDetails">
         <legend>Property details</legend>
+        <label class="check"><input type="checkbox" name="acceptingBurials" ${listing && listing.acceptingBurials !== false ? "checked" : ""}> My property is accepting burials</label>
+        <p>Uncheck to pause new requests from other people. You can still review existing requests.</p>
         ${field("Street address", "street", listing?.street, "text", true)}
         ${field("City", "city", listing?.city, "text", true)}
         ${field("State or region", "state", listing?.state, "text", true)}
@@ -217,7 +219,12 @@ function profileForm(afterSave) {
       action: "profile",
       name: values.name,
       contact: { email: values.email, phone: values.phone },
-      listing: host.checked ? { street: values.street, city: values.city, state: values.state } : null,
+      listing: host.checked ? {
+        street: values.street,
+        city: values.city,
+        state: values.state,
+        acceptingBurials: values.acceptingBurials === "on",
+      } : null,
       person: listPerson.checked ? readPerson(values) : null,
     }, "Profile saved.", $("#formError"));
     if (saved) afterSave?.();
@@ -299,9 +306,16 @@ function render() {
   $("#grid").innerHTML = state.listings.length ? state.listings.map((listing) => {
     const mine = listing.id === state.me?.id;
     const place = escapeHtml(locationLabel(listing));
-    const slot = listing.memorial
-      ? `<button class="slot stone" data-listing="${listing.id}" aria-label="View the memorial for ${escapeHtml(listing.memorial.name)}"><img src="/gravelink/grave.png" alt=""><span class="stone-name" aria-hidden="true">${escapeHtml(listing.memorial.name)}</span></button>`
-      : `<button class="slot" data-listing="${listing.id}" aria-label="${mine ? "Request a burial on your own property" : `Request a burial in ${place}`}">${saleSVG}</button>`;
+    let slot;
+    if (listing.memorial) {
+      slot = `<button class="slot stone" data-listing="${listing.id}" aria-label="View the memorial for ${escapeHtml(listing.memorial.name)}"><img src="/gravelink/grave.png" alt=""><span class="stone-name" aria-hidden="true">${escapeHtml(listing.memorial.name)}</span></button>`;
+    } else if (listing.acceptingBurials === false) {
+      slot = mine
+        ? `<button class="slot-status" data-listing="${listing.id}">Add your own memorial</button>`
+        : '<span class="slot-status">Requests paused</span>';
+    } else {
+      slot = `<button class="slot" data-listing="${listing.id}" aria-label="${mine ? "Request a burial on your own property" : `Request a burial in ${place}`}">${saleSVG}</button>`;
+    }
     return `<div class="cell"><div class="house">${houseSVG}<span>${place}<br>${escapeHtml(listing.name)}</span></div>${slot}</div>`;
   }).join("") : '<p class="empty">No properties listed yet. Create a profile to add one.</p>';
 

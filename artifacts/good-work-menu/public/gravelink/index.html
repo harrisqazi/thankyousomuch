@@ -11,7 +11,11 @@
 body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:var(--sky);color:var(--ink);min-height:100vh}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0;border-radius:8px;padding:.5rem .9rem;background:var(--accent);color:#2a2108;font-weight:600}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.ghost,.feedback-link{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.feedback-link{border-radius:8px;padding:.5rem .9rem;text-decoration:none;font-weight:600}
+.feedback-link:hover{text-decoration:underline}
+.feedback-link:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.slot-status{max-width:110px;flex:0 1 29%;overflow-wrap:anywhere;text-align:center;background:var(--panel);border-radius:8px;padding:.5rem;font-size:.85rem}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.slot:focus-visible{outline:3px solid #fff;outline-offset:2px}
 input,select,textarea{width:100%;padding:.5rem;border-radius:6px;border:1px solid var(--line);background:#fff;color:#222}
 label{display:block;font-size:.9rem;margin:.6rem 0 .2rem}
@@ -65,7 +69,11 @@ button:disabled{opacity:.6;cursor:wait}
 <body id="app">
 <header>
   <div><h1>GraveLink</h1><p>Rest Easy Estates</p></div>
-  <div class="hdr-right"><button id="profile">Create profile</button><button id="refresh" class="ghost">Refresh</button></div>
+  <div class="hdr-right">
+    <button id="profile">Create profile</button>
+    <button id="refresh" class="ghost">Refresh</button>
+    <a class="feedback-link" href="mailto:admin@thankyousomuch.ai?subject=GraveLink%20feedback">Feedback</a>
+  </div>
 </header>
 <main class="content">
   <p>List a property you own or ask a property owner to host a loved one’s memorial. Arrange any burial directly with the property owner.</p>
