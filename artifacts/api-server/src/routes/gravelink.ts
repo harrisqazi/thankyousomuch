@@ -1,8 +1,9 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { Router } from "express";
+import express from "express";
+import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 
-const router = Router();
 const short = z.string().trim().min(1).max(120);
 const id = z.string().uuid();
 const listingSchema = z.object({
@@ -125,72 +126,107 @@ function apply(state: State, action: z.infer<typeof actionSchema>, me?: Profile)
   return { me };
 }
 
-router.use((_req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  next();
-});
+type Snapshot = { state: State; etag?: string };
+type Store = {
+  read(): Promise<Snapshot>;
+  write(state: State, etag?: string): Promise<boolean>;
+};
 
-router.get("/", async (req, res) => {
-  try {
-    const { pool } = await import("@workspace/db");
-    const exists = await pool.query("SELECT to_regclass('gravelink_state') AS table_name");
-    const state: State = exists.rows[0].table_name
-      ? (await pool.query("SELECT state FROM gravelink_state WHERE id = 1")).rows[0]?.state ?? emptyState()
-      : emptyState();
-    const token = req.get("x-gravelink-key");
-    const me = token && state.profiles.find(profile => profile.key === digest(token));
-    res.json(view(state, me || undefined));
-  } catch (error) {
-    req.log?.error({ err: error }, "GraveLink read failed");
-    res.status(503).json({ error: "GraveLink storage is unavailable. Try again shortly." });
-  }
-});
+function blobPath() {
+  if (process.env.VERCEL_ENV === "production") return "gravelink/v1/production.json";
+  const deployment = process.env.VERCEL_DEPLOYMENT_ID || "development";
+  return `gravelink/v1/previews/${deployment}.json`;
+}
 
-router.post("/", async (req, res) => {
-  const action = actionSchema.safeParse(req.body);
-  if (!action.success) {
-    res.status(400).json({ error: action.error.issues[0]?.message || "Check the submitted details." });
-    return;
-  }
+const blobStore: Store = {
+  async read() {
+    const blob = await get(blobPath(), {
+      access: "private", useCache: false, abortSignal: AbortSignal.timeout(5000),
+    });
+    if (!blob) return { state: emptyState() };
+    if (blob.statusCode !== 200 || !blob.blob.etag) throw new Error("GraveLink snapshot is incomplete");
+    return { state: await new Response(blob.stream).json() as State, etag: blob.blob.etag };
+  },
 
-  try {
-    const { pool } = await import("@workspace/db");
-    const client = await pool.connect();
+  async write(state, etag) {
     try {
-      await client.query("BEGIN");
-      // Serialize initialization and updates across Vercel instances.
-      await client.query("SELECT pg_advisory_xact_lock(1840636371)");
-      await client.query(`CREATE TABLE IF NOT EXISTS gravelink_state (
-        id integer PRIMARY KEY CHECK (id = 1),
-        state jsonb NOT NULL
-      )`);
-      const result = await client.query("SELECT state FROM gravelink_state WHERE id = 1");
-      const state: State = result.rows[0]?.state ?? emptyState();
-      const token = req.get("x-gravelink-key");
-      const me = token ? state.profiles.find(profile => profile.key === digest(token)) : undefined;
-      const change = token && !me ? { error: "This browser’s profile key is no longer valid.", status: 401 } : apply(state, action.data, me);
-
-      if ("error" in change) {
-        await client.query("ROLLBACK");
-        res.status(change.status ?? 409).json({ error: change.error });
-        return;
-      }
-      await client.query(
-        "INSERT INTO gravelink_state (id, state) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state",
-        [JSON.stringify(state)],
-      );
-      await client.query("COMMIT");
-      res.json({ ...view(state, change.me), token: change.token });
+      await put(blobPath(), JSON.stringify(state), {
+        access: "private",
+        addRandomSuffix: false,
+        contentType: "application/json",
+        ...(etag ? { ifMatch: etag } : { allowOverwrite: false }),
+        abortSignal: AbortSignal.timeout(5000),
+      });
+      return true;
     } catch (error) {
-      await client.query("ROLLBACK");
+      if (error instanceof BlobPreconditionFailedError ||
+        (!etag && error instanceof Error && /already exists/i.test(error.message))) return false;
       throw error;
-    } finally {
-      client.release();
     }
-  } catch (error) {
-    req.log?.error({ err: error }, "GraveLink write failed");
-    res.status(503).json({ error: "GraveLink storage is unavailable. Try again shortly." });
-  }
-});
+  },
+};
 
-export default router;
+function identify(state: State, token?: string) {
+  if (!token) return undefined;
+  const key = digest(token);
+  return state.profiles.find(profile => profile.key === key);
+}
+
+export function createGravelink(store: Store = blobStore) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  app.use(express.json({ limit: "12kb" }));
+
+  app.get("/api/gravelink", async (req, res) => {
+    try {
+      const { state } = await store.read();
+      res.json(view(state, identify(state, req.get("x-gravelink-key"))));
+    } catch (error) {
+      console.error("GraveLink read failed", error instanceof Error ? error.message : "Unknown error");
+      res.status(503).json({ error: "GraveLink storage is unavailable. Try again shortly." });
+    }
+  });
+
+  app.post("/api/gravelink", async (req, res) => {
+    const action = actionSchema.safeParse(req.body);
+    if (!action.success) {
+      res.status(400).json({ error: action.error.issues[0]?.message || "Check the submitted details." });
+      return;
+    }
+
+    const token = req.get("x-gravelink-key");
+    try {
+      const deadline = Date.now() + 20_000;
+      for (let attempt = 0; attempt < 5 && Date.now() < deadline; attempt++) {
+        const { state, etag } = await store.read();
+        const me = identify(state, token);
+        if (token && !me) {
+          res.status(401).json({ error: "This browser’s profile key is no longer valid." });
+          return;
+        }
+        const change = apply(state, action.data, me);
+        if ("error" in change) {
+          res.status(change.status ?? 409).json({ error: change.error });
+          return;
+        }
+        if (await store.write(state, etag)) {
+          res.json({ ...view(state, change.me), token: change.token });
+          return;
+        }
+        await delay(25 * (attempt + 1));
+      }
+      res.status(409).json({ error: "GraveLink changed while you were saving. Try again." });
+    } catch (error) {
+      console.error("GraveLink write failed", error instanceof Error ? error.message : "Unknown error");
+      res.status(503).json({ error: "GraveLink storage is unavailable. Try again shortly." });
+    }
+  });
+
+  return app;
+}
+
+export default createGravelink();
