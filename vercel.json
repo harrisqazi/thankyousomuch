@@ -16,6 +16,8 @@
     { "source": "/mcp", "destination": "/api/mcp" },
     { "source": "/mcp/", "destination": "/api/mcp" },
     { "source": "/admin/outreach.json", "destination": "/api/admin/outreach" },
+    { "source": "/gravelink", "destination": "/gravelink/index.html" },
+    { "source": "/gravelink/", "destination": "/gravelink/index.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/privacy/", "destination": "/privacy.html" },
     { "source": "/sms-terms", "destination": "/sms-terms.html" },

@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import gravelinkRouter from "./routes/gravelink";
 import mcpMailRouter from "./routes/mcp-mail";
 import { logger } from "./lib/logger";
 import { telnyxRouter } from "./telnyx/routes";
@@ -37,6 +38,7 @@ app.use("/api", telnyxRouter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use("/api/gravelink", gravelinkRouter);
 app.use("/api/mcp-mail", mcpMailRouter);
 app.use("/api", router);
 mountMcp(app);

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GraveLink · Rest Easy Estates</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#26344a;--grass:#4e7d34;--ink:#f3f1ea;--panel:#1b2638;--line:#3b4d68;--accent:#e8b84a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:var(--sky);color:var(--ink);min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:.5rem .9rem;background:var(--accent);color:#2a2108;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.slot:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select,textarea{width:100%;padding:.5rem;border-radius:6px;border:1px solid var(--line);background:#fff;color:#222}
+label{display:block;font-size:.9rem;margin:.6rem 0 .2rem}
+label.check{display:flex;gap:.5rem;align-items:center}
+label.check input{width:auto}
+.hidden{display:none!important}
+.err{color:#ff9d9d;min-height:1.2em;font-size:.9rem}
+#app header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:.8rem 1rem;display:flex;gap:1rem;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+#profile{font-size:.9rem;line-height:1.4}
+#profile b{font-size:1.1rem}
+.tag{display:inline-block;background:var(--line);border-radius:99px;padding:0 .6rem;margin:.2rem .3rem 0 0;font-size:.78rem}
+#profile .row,.hdr-right{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+.hdr-right{margin:0;align-items:center}
+main{padding:1.5rem 1rem 4rem}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%, 330px),1fr));gap:1rem;max-width:1200px;margin:0 auto}
+.cell{background:var(--grass);border-radius:14px;padding:1.2rem .8rem .6rem;display:flex;align-items:flex-end;justify-content:center;gap:.4rem;min-height:210px}
+.house{position:relative;width:min(68%,200px);flex:none}
+.house svg{width:100%;display:block}
+.house span{position:absolute;left:14%;right:14%;top:50%;transform:translateY(-50%);text-align:center;color:#3a2a14;font-weight:600;font-size:.78rem;line-height:1.15;pointer-events:none}
+.slot{background:none;padding:0;width:min(29%,110px);flex:none;border-radius:8px;display:block}
+.slot img,.slot svg{width:100%;display:block}
+.slot:hover{transform:translateY(-3px)}
+.empty{text-align:center;opacity:.8;max-width:420px;margin:3rem auto}
+#modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:1rem;z-index:10;overflow:auto}
+#modal .box{background:var(--panel);border-radius:14px;padding:1.4rem;width:100%;max-width:460px;max-height:92vh;overflow:auto}
+#modal h2{margin:0 0 .5rem}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:.8rem 0;padding:.4rem .8rem .8rem}
+legend{padding:0 .4rem}
+dl{margin:0}dt{opacity:.7;font-size:.85rem;margin-top:.6rem}dd{margin:0;font-size:1.05rem}
+.actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+@media (prefers-reduced-motion:no-preference){.slot{transition:transform .15s}}
+h1{margin:0;font-size:1.55rem} header p{margin:.2rem 0;color:#d1daea}
+.content{max-width:1200px;margin:auto}
+#requests{margin-top:2rem}
+.request{background:var(--panel);border-radius:10px;margin:.65rem 0;padding:.85rem}
+.request p{margin:.35rem 0;overflow-wrap:anywhere}
+#status{min-height:1.25rem}
+button:disabled{opacity:.6;cursor:wait}
+</style>
+</head>
+<body id="app">
+<header>
+  <div><h1>GraveLink</h1><p>Rest Easy Estates</p></div>
+  <div class="hdr-right"><button id="profile">Create profile</button><button id="refresh" class="ghost">Refresh</button></div>
+</header>
+<main class="content">
+  <p>List a property you own or ask a property owner to host a loved one’s memorial. Arrange any burial directly with the property owner.</p>
+  <p id="status" role="status"></p>
+  <h2>Neighborhood</h2>
+  <div id="grid"></div>
+  <section id="requests" hidden><h2>Burial requests</h2><div id="requestList"></div></section>
+</main>
+<div id="modal" class="hidden"><div class="box" id="box" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div>
+<script src="/gravelink/app.js" defer></script>
+</body>
+</html>
