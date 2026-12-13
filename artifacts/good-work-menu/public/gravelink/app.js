@@ -72,7 +72,7 @@ document.addEventListener("keydown", (event) => {
   if ($("#modal").classList.contains("hidden")) return;
   if (event.key === "Escape" && !busy) closeDialog();
   if (event.key !== "Tab") return;
-  const focusable = [...$("#box").querySelectorAll("input,textarea,button")].filter(el => !el.disabled && el.getClientRects().length);
+  const focusable = [...$("#box").querySelectorAll("input,textarea,button")].filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
   const first = focusable[0];
   const last = focusable.at(-1);
   if (event.shiftKey && document.activeElement === first) {
@@ -120,23 +120,71 @@ function readPerson({ personName, birthdate, birthplace, deathdate, notes }) {
   return { name: personName, birthdate, birthplace, deathdate, notes };
 }
 
+function profileGraves(owner) {
+  const graves = state.requests.filter(request => request.hostId === owner.id && request.status === "accepted");
+  if (!graves.length) return "<p>No graves on your property yet.</p>";
+  return `<ul class="grave-list">${graves.map(request => `
+    <li><button type="button" class="ghost" data-grave="${request.id}">${escapeHtml(request.memorial.name)}</button></li>
+  `).join("")}</ul>`;
+}
+
+function wireProfileTabs() {
+  const tabs = [...$("#profileTabs").querySelectorAll('[role="tab"]')];
+  function select(tab) {
+    for (const item of tabs) {
+      const active = item === tab;
+      item.setAttribute("aria-selected", String(active));
+      item.tabIndex = active ? 0 : -1;
+      document.getElementById(item.getAttribute("aria-controls")).hidden = !active;
+    }
+    tab.focus();
+  }
+  for (const tab of tabs) {
+    tab.onclick = () => select(tab);
+    tab.onkeydown = (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1)
+        : tabs.find(item => item !== tab);
+      select(next);
+    };
+  }
+  for (const button of $("#profileGraves").querySelectorAll("[data-grave]")) {
+    button.onclick = () => {
+      const request = state.requests.find(item => item.id === button.dataset.grave);
+      const listing = state.listings.find(item => item.id === request.hostId);
+      showMemorial(listing, () => {
+        profileForm();
+        $("#gravesTab").click();
+      });
+    };
+  }
+}
+
 function profileForm(afterSave) {
   const { me } = state;
   const listing = me?.listing;
   const person = me?.person;
   openDialog(`<h2 id="modalTitle">${me ? "Edit profile" : "Create profile"}</h2>
+    ${listing ? `<div id="profileTabs" class="profile-tabs" role="tablist" aria-label="Profile sections">
+      <button type="button" class="ghost" id="detailsTab" role="tab" aria-selected="true" aria-controls="profileDetails">Details</button>
+      <button type="button" class="ghost" id="gravesTab" role="tab" aria-selected="false" aria-controls="profileGraves" tabindex="-1">Graves</button>
+    </div>` : ""}
+    <div id="profileDetails" ${listing ? 'role="tabpanel" aria-labelledby="detailsTab"' : ""}>
     <p>Your profile is tied to this browser. Your display name appears with your listings and requests.</p>
     <form id="profileForm">
       <label class="check"><input type="checkbox" name="host" aria-controls="propertyDetails" ${listing ? "checked" : ""}> List a property I own</label>
       <label class="check"><input type="checkbox" name="listPerson" aria-controls="personDetails" ${person ? "checked" : ""}> List a person to bury</label>
       ${field("Display name", "name", me?.name, "text", true)}
+      ${field("Email", "email", me?.contact?.email ?? listing?.contact, "email", true, 254)}
+      ${field("Phone number", "phone", me?.contact?.phone, "tel", true, 40)}
+      <p>When you send a burial request, the property owner receives your email and phone number.</p>
       <fieldset id="propertyDetails">
         <legend>Property details</legend>
         ${field("Street address", "street", listing?.street, "text", true)}
         ${field("City", "city", listing?.city, "text", true)}
         ${field("State or region", "state", listing?.state, "text", true)}
-        ${field("Contact email", "contact", listing?.contact, "email", true, 254)}
-        <p>The map shows your city and region. Applicants you approve receive the street address and contact email.</p>
+        <p>The map shows your city and region. Applicants you approve receive the street address and your profile email.</p>
       </fieldset>
       <fieldset id="personDetails">
         <legend>Person to bury</legend>
@@ -144,7 +192,15 @@ function profileForm(afterSave) {
         <p>These details are saved privately and prefill your next burial request.</p>
       </fieldset>
       ${actions("Save profile")}
-    </form>`);
+    </form></div>
+    ${listing ? `<div id="profileGraves" role="tabpanel" aria-labelledby="gravesTab" hidden>
+      ${profileGraves(me)}
+      <div class="actions"><button type="button" id="closeGraves">Close</button></div>
+    </div>` : ""}`);
+  if (listing) {
+    wireProfileTabs();
+    $("#closeGraves").onclick = closeDialog;
+  }
   const form = $("#profileForm");
   const host = form.elements.namedItem("host");
   const listPerson = form.elements.namedItem("listPerson");
@@ -160,7 +216,8 @@ function profileForm(afterSave) {
     const saved = await submit({
       action: "profile",
       name: values.name,
-      listing: host.checked ? { street: values.street, city: values.city, state: values.state, contact: values.contact } : null,
+      contact: { email: values.email, phone: values.phone },
+      listing: host.checked ? { street: values.street, city: values.city, state: values.state } : null,
       person: listPerson.checked ? readPerson(values) : null,
     }, "Profile saved.", $("#formError"));
     if (saved) afterSave?.();
@@ -173,15 +230,16 @@ function memorialRows(memorial) {
   ].filter(([, value]) => value).map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join("");
 }
 
-function showMemorial(listing) {
+function showMemorial(listing, back) {
   openDialog(`<h2 id="modalTitle">${escapeHtml(listing.memorial.name)}</h2>
     <p>${escapeHtml(locationLabel(listing))} · Hosted by ${escapeHtml(listing.name)}</p>
     <dl>${memorialRows(listing.memorial)}</dl>
-    <div class="actions"><button id="cancel">Close</button></div>`);
+    <div class="actions"><button id="cancel">${back ? "Back to graves" : "Close"}</button></div>`);
+  if (back) $("#cancel").onclick = back;
 }
 
 function requestForm(listing) {
-  if (!state.me) {
+  if (!state.me?.contact) {
     profileForm(() => requestForm(listing));
     return;
   }
@@ -189,6 +247,7 @@ function requestForm(listing) {
   openDialog(`<h2 id="modalTitle">Request a burial</h2>
     <p>${escapeHtml(locationLabel(listing))} · Hosted by ${escapeHtml(listing.name)}</p>
     <p>${mine ? "You can approve the request in Burial requests to display the memorial on the map." : "The owner will review your request. If they approve, the memorial details below appear on the map."}</p>
+    <p>Your email and phone number will be shared with the property owner.</p>
     <form id="requestForm">
       ${personFields(state.me.person ?? undefined)}
       ${actions("Send request")}
@@ -210,10 +269,19 @@ function confirmOwnBurial(listing) {
   $("#confirmBurial").onclick = () => requestForm(listing);
 }
 
+function requesterLinks(contact) {
+  if (!contact) return "";
+  const email = escapeHtml(contact.email);
+  const phone = escapeHtml(contact.phone);
+  const tel = escapeHtml(contact.phone.replace(/[^+\d]/g, ""));
+  return `<p class="contact-links"><a href="mailto:${escapeHtml(encodeURIComponent(contact.email).replace(/%40/g, "@"))}">${email}</a><br><a href="tel:${tel}">${phone}</a></p>`;
+}
+
 function reviewRequest(request) {
   const own = request.hostId === request.requesterId;
   openDialog(`<h2 id="modalTitle">${escapeHtml(request.memorial.name)}</h2>
     <p>${own ? "Approving displays this memorial on the map." : `Requested by ${escapeHtml(request.requesterName)}. Approving shares your property’s street address and contact email with the applicant and displays this memorial on the map.`}</p>
+    ${own ? "" : requesterLinks(request.requesterContact)}
     <dl>${memorialRows(request.memorial)}</dl>
     <p class="err" id="formError" role="alert"></p>
     <div class="actions"><button id="cancel" class="ghost">Cancel</button><button id="decline" class="ghost">Decline</button><button id="approve">Approve</button></div>`);
@@ -232,7 +300,7 @@ function render() {
     const mine = listing.id === state.me?.id;
     const place = escapeHtml(locationLabel(listing));
     const slot = listing.memorial
-      ? `<button class="slot" data-listing="${listing.id}" aria-label="View the memorial for ${escapeHtml(listing.memorial.name)}"><img src="/gravelink/grave.png" alt=""></button>`
+      ? `<button class="slot stone" data-listing="${listing.id}" aria-label="View the memorial for ${escapeHtml(listing.memorial.name)}"><img src="/gravelink/grave.png" alt=""><span class="stone-name" aria-hidden="true">${escapeHtml(listing.memorial.name)}</span></button>`
       : `<button class="slot" data-listing="${listing.id}" aria-label="${mine ? "Request a burial on your own property" : `Request a burial in ${place}`}">${saleSVG}</button>`;
     return `<div class="cell"><div class="house">${houseSVG}<span>${place}<br>${escapeHtml(listing.name)}</span></div>${slot}</div>`;
   }).join("") : '<p class="empty">No properties listed yet. Create a profile to add one.</p>';
@@ -255,6 +323,7 @@ function render() {
     return `<article class="request">
       <p><b>${escapeHtml(request.memorial.name)}</b> · ${statusText}</p>
       <p>${request.hostId === request.requesterId ? "Your property" : `${incoming ? "From" : "To"} ${escapeHtml(incoming ? request.requesterName : request.hostName)}`}</p>
+      ${incoming && request.hostId !== request.requesterId ? requesterLinks(request.requesterContact) : ""}
       ${location ? `<p>${escapeHtml(location.street)}, ${escapeHtml(locationLabel(location))}<br>${escapeHtml(location.contact)}</p>` : ""}
       ${pending ? `<button class="ghost" data-request="${request.id}">${incoming ? "Review request" : "Withdraw request"}</button>` : ""}
     </article>`;
