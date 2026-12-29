@@ -40,49 +40,31 @@ type DialogMode = 'inquiry' | 'ready';
 const isStandardProduct = (id: string) => PRODUCTS.some((product) => product.id === id);
 
 const rotatingLines = [
-  'YOUR POS SYSTEM?',
+  'YOUR OWN SERVERS?',
   'YOUR MISSED CALLS?',
-  'YOUR APPOINTMENTS?',
+  'YOUR TEAM’S FILES?',
   'YOUR CRM?',
-  'YOUR EMAIL?',
+  'YOUR INVOICES?',
   'YOUR ENTIRE WORKFLOW?',
 ];
-
-function LineIllustration({ kind }: { kind: (typeof PRODUCTS)[number]['icon'] }) {
-  const shared = {
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2.2,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-  };
-
-  if (kind === 'phone') {
-    return <svg viewBox="0 0 64 64" aria-hidden="true" {...shared}><path d="M19 9c-3 0-7 4-7 8 0 16 19 35 35 35 4 0 8-4 8-7l-2-9-12-2-5 7c-8-4-13-9-17-17l7-5-2-12-5-1Z" /><path d="M39 11c7 2 12 7 14 14M39 19c3 1 5 3 6 6" /></svg>;
-  }
-  if (kind === 'reply') {
-    return <svg viewBox="0 0 64 64" aria-hidden="true" {...shared}><path d="M12 15h40v29H31L19 54v-10h-7z" /><path d="M21 25h22M21 33h15" /><path d="m42 7 5 5 9-9" /></svg>;
-  }
-  if (kind === 'quote') {
-    return <svg viewBox="0 0 64 64" aria-hidden="true" {...shared}><path d="M12 11h40v42H12z" /><path d="M20 21h24M20 29h19M20 37h24" /><path d="m37 46 5 5 10-12" /></svg>;
-  }
-  return <svg viewBox="0 0 64 64" aria-hidden="true" {...shared}><path d="M13 29a19 19 0 0 1 38 0v13a7 7 0 0 1-7 7h-5V33h12M13 33h12v16h-5a7 7 0 0 1-7-7z" /><path d="M27 51c2 4 8 5 12 2M32 19v7M28 22h8" /></svg>;
-}
 
 function InquiryDialog({
   open,
   onOpenChange,
   serviceId,
+  project,
   initialMode = 'inquiry',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   serviceId: ProductId;
+  project?: string;
   initialMode?: DialogMode;
 }) {
   const service = serviceId === CUSTOM_PRODUCT.id
     ? CUSTOM_PRODUCT
     : PRODUCTS.find((item) => item.id === serviceId);
+  const prefix = project ? `Quote request — ${project}\n` : '';
   const [fields, setFields] = useState<InquiryFields>(emptyFields);
   const [accepted, setAccepted] = useState(false);
   const [emailDelayed, setEmailDelayed] = useState(false);
@@ -169,7 +151,7 @@ function InquiryDialog({
           businessName: fields.businessName.trim(),
           email: fields.email.trim(),
           phone: fields.phone.trim(),
-          message: fields.message.trim(),
+          message: prefix + fields.message.trim(),
           website: fields.website.trim(),
         },
       });
@@ -249,7 +231,7 @@ function InquiryDialog({
               <div className="mb-5 flex items-start justify-between gap-3 border-l-[3px] border-[#cd1725] bg-white px-4 py-3">
                 <div>
                   <p className="mono text-[.62rem] uppercase tracking-[.15em] text-[#161616]/65">I’m interested in</p>
-                  <p className="mt-1 font-extrabold leading-tight" data-testid="text-selected-service">{serviceId === CUSTOM_PRODUCT.id ? 'CUSTOM AI INTEGRATION' : service?.name ?? 'A custom setup'}</p>
+                  <p className="mt-1 font-extrabold leading-tight" data-testid="text-selected-service">{project ?? service?.name ?? 'A custom setup'}</p>
                 </div>
                 <span className="mono mt-1 text-[.62rem] uppercase tracking-[.12em] text-[#161616]/65">Selected</span>
               </div>
@@ -275,7 +257,7 @@ function InquiryDialog({
                 </div>
                 <label className="mt-4 block">
                   <span className="form-label">What would you like help with? {ready ? <span className="text-[#cd1725]">*</span> : <span className="font-normal text-[#161616]/65">(optional)</span>}</span>
-                  <textarea className="field min-h-24 resize-y" required={ready} maxLength={4000} value={fields.message} onChange={(e) => changeField('message', e.target.value)} placeholder="A few details are plenty." data-testid="input-inquiry-message" />
+                  <textarea className="field min-h-24 resize-y" required={ready} maxLength={4000 - prefix.length} value={fields.message} onChange={(e) => changeField('message', e.target.value)} placeholder="A few details are plenty." data-testid="input-inquiry-message" />
                 </label>
                 <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
                   <label htmlFor="inquiry-website">Website</label>
@@ -302,14 +284,14 @@ function InquiryDialog({
                     <><span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" /> {ready ? 'Saving your details…' : 'Sending your note…'}</>
                   ) : ready
                     ? checkoutAvailable ? <>CONTINUE TO SECURE CHECKOUT ↗</> : <>SAVE &amp; REQUEST PAYMENT LINK ↗</>
-                    : <>LET&apos;S GET STARTED ↗</>}
+                    : project ? 'REQUEST A QUOTE ↗' : <>LET&apos;S GET STARTED ↗</>}
                 </button>
                 {ready ? (
                   <p className="mt-3 text-center text-xs leading-relaxed text-[#161616]/65">
                     Just want to talk first?{' '}
                     <button type="button" onClick={() => { setMode('inquiry'); setFormError(''); }} className="font-bold text-[#161616] underline underline-offset-2" data-testid="button-back-to-inquiry">Send a message instead</button>
                   </p>
-                ) : (
+                ) : serviceId === CUSTOM_PRODUCT.id ? null : (
                   <>
                     <button
                       type="button"
@@ -340,7 +322,9 @@ function Home({ startReady = false }: { startReady?: boolean }) {
   const openerRef = useRef<HTMLElement | null>(null);
   const health = useHealthCheck();
 
-  const openInquiry = (serviceId: ProductId) => {
+  const [project, setProject] = useState<string>();
+  const openInquiry = (serviceId: ProductId, topic?: string) => {
+    setProject(topic);
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSelectedService(serviceId);
     setDialogMode('inquiry');
@@ -386,7 +370,7 @@ function Home({ startReady = false }: { startReady?: boolean }) {
                 ))}
               </div>
             </div>
-            <p className="mt-5 max-w-[45ch] text-base font-semibold leading-relaxed text-white/90 sm:text-lg">Tell us what's slowing your business down. We'll figure it out together.</p>
+            <p className="mt-5 max-w-[45ch] text-base font-semibold leading-relaxed text-white/90 sm:text-lg">We install AI on your own hardware, connect the apps you use and automate repetitive work.</p>
             <button onClick={() => openInquiry(CUSTOM_PRODUCT.id)} className="primary-button custom-ai-button mt-6 inline-flex min-h-[54px] items-center gap-3 bg-[#176b45] px-6 text-sm font-extrabold text-white sm:px-8" data-testid="button-custom-ai-inquiry">
               MESSAGE US ↗
             </button>
@@ -397,7 +381,7 @@ function Home({ startReady = false }: { startReady?: boolean }) {
 
         <section className="relative mx-auto max-w-[1440px] px-5 pb-8 pt-10 sm:px-9 sm:pb-10 sm:pt-14 lg:px-14" aria-labelledby="follow-up-heading">
           <h2 id="follow-up-heading" className="display hero-title reveal max-w-[1120px] uppercase text-[#6EB2FF]" data-testid="text-hero-headline">
-            YOU DO GREAT WORK.<br className="hidden md:block" /> WE HANDLE THE FOLLOW-UP.
+            WHAT DID YOU DO TWICE TODAY?
           </h2>
           <HeroIntro />
         </section>
@@ -410,16 +394,16 @@ function Home({ startReady = false }: { startReady?: boolean }) {
             </div>
             <div>
               <h2 className="display text-[1.7rem] uppercase leading-[1.08] sm:text-3xl lg:text-4xl">LIVE IN 7 BUSINESS DAYS. OR YOUR FIRST MONTH IS FREE.</h2>
-              <p className="mx-auto mt-3 max-w-[74ch] text-sm font-semibold leading-relaxed sm:mx-0 sm:text-base">Applies to our standard products when customer access and applicable third-party approvals are ready. If our work causes the delay, the first month is credited or refunded.</p>
+              <p className="mx-auto mt-3 max-w-[74ch] text-sm font-semibold leading-relaxed sm:mx-0 sm:text-base">Applies only to AI front desk plans when customer access and applicable third-party approvals are ready. If our work causes the delay, the first month is credited or refunded.</p>
             </div>
           </div>
         </section>
 
-        <section className="w-full bg-[#cd1725] text-white" aria-label="Recover your leads">
+        <section className="w-full bg-[#cd1725] text-white" aria-label="Custom projects">
           <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-5 py-10 sm:flex-row sm:items-center sm:px-9 sm:py-12 lg:px-14">
-            <p className="display text-3xl uppercase leading-tight sm:text-4xl">DON’T LET THE NEXT LEAD GET AWAY.</p>
+            <p className="display text-3xl uppercase leading-tight sm:text-4xl">HAVE SOMETHING ELSE IN MIND?</p>
             <button onClick={() => openInquiry(CUSTOM_PRODUCT.id)} className="primary-button custom-ai-button inline-flex min-h-[54px] shrink-0 items-center gap-3 bg-[#176b45] px-6 text-sm font-extrabold text-white sm:px-8" data-testid="button-recover-leads">
-              Recover my leads ↗
+              Tell us about it ↗
             </button>
           </div>
         </section>
@@ -443,7 +427,7 @@ function Home({ startReady = false }: { startReady?: boolean }) {
           {health.isLoading ? 'API process: checking' : health.error ? 'API process: unavailable' : `API process: ${health.data?.status ?? 'unknown'}`}
         </p>
       </footer>
-      <InquiryDialog open={inquiryOpen} onOpenChange={changeInquiryOpen} serviceId={selectedService} initialMode={dialogMode} />
+      <InquiryDialog project={project} open={inquiryOpen} onOpenChange={changeInquiryOpen} serviceId={selectedService} initialMode={dialogMode} />
     </div>
   );
 }
