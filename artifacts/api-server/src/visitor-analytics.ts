@@ -35,7 +35,7 @@ function count(input: unknown, maximum: number) {
   return typeof input === "number" && Number.isFinite(input) ? Math.min(maximum, Math.max(0, Math.floor(input))) : 0;
 }
 export function sanitize(body: any) {
-  if (!body || body.consent !== true || !idPattern.test(body.session) || !idPattern.test(body.visit) || !routes.has(body.path)) return null;
+  if (!body || (body.mode !== "automatic" && body.consent !== true) || body.consent === false || !idPattern.test(body.session) || !idPattern.test(body.visit) || !routes.has(body.path)) return null;
   const clicks: Record<string, number> = {};
   for (const key of actions) { const n = count(body.clicks?.[key], 100); if (n) clicks[key] = n; }
   const source = ["direct","search","social","referral"].includes(body.source) ? body.source : "direct";
@@ -66,6 +66,7 @@ export function mountVisitorAnalytics(app: Express) {
   app.post("/api/visitor-analytics", async (req,res) => {
     res.set("Cache-Control","no-store");
     if (!sameOrigin(req)) return res.status(403).end();
+    if (req.get("Sec-GPC") === "1" || req.get("DNT") === "1") return res.status(204).end();
     if (!process.env.VISITOR_ANALYTICS_PASSWORD_HASH || !process.env.BLOB_READ_WRITE_TOKEN) return res.status(503).end();
     const data = sanitize(req.body);
     if (!data) return res.status(400).end();
