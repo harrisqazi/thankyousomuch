@@ -6,7 +6,6 @@ import {
   Sun,
   MessageCircle,
 } from "lucide-react";
-import type { ProductId } from "@workspace/api-zod";
 import { MenuSection } from "./MenuSection";
 import { Intelligence } from "./Intelligence";
 import {
@@ -27,11 +26,9 @@ const lines = [
 ];
 export function Studio({
   meet,
-  plan,
   blocked,
 }: {
   meet: (topic: string) => void;
-  plan: (id: ProductId) => void;
   blocked: boolean;
 }) {
   const commons = /^\/commons(?:\/|$)/.test(location.pathname);
@@ -164,7 +161,7 @@ export function Studio({
                 </a>
               </div>
             </section>
-            <MenuSection onMeet={meet} onPlan={plan} />
+            <MenuSection onMeet={meet} />
             <section className="closing">
               <h2>
                 Get your customers saying

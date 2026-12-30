@@ -8,7 +8,7 @@ import {
   Workflow,
   AudioLines,
 } from "lucide-react";
-import { PRODUCTS, formatUsd, type ProductId } from "@workspace/api-zod";
+import { PRODUCTS, formatUsd } from "@workspace/api-zod";
 
 function range(values: number[]) {
   return formatUsd(Math.min(...values)) + "–" + formatUsd(Math.max(...values));
@@ -18,8 +18,9 @@ const offers = [
     name: "AI Front Desk",
     Icon: AudioLines,
     line: "Give missed calls a second chance.",
-    outcome: "Follow up on missed calls by text.",
-    copy: "Forward unanswered calls to a dedicated number. Callers can opt in to a text conversation and leave details for your team.",
+    outcome:
+      "Text back missed callers, reply to leads, follow up on quotes or answer calls and book appointments 24/7.",
+    copy: "We tailor the service to your call volume and the tasks you want covered. For missed calls, callers can press 1 to continue by text and leave details for your team.",
     example:
       "While you’re with a client, a new caller requests a callback by text.",
     steps: ["Forward call", "Press 1", "Text back"],
@@ -54,13 +55,7 @@ const offers = [
     steps: ["Local files", "GPU server", "Private chat"],
   },
 ];
-export function MenuSection({
-  onMeet,
-  onPlan,
-}: {
-  onMeet: (name: string) => void;
-  onPlan: (id: ProductId) => void;
-}) {
+export function MenuSection({ onMeet }: { onMeet: (name: string) => void }) {
   const [active, set] = useState<number | null>(null);
   return (
     <section id="menu" className="sheet">
@@ -75,38 +70,44 @@ export function MenuSection({
       </div>
       {offers.map(({ name, Icon, line, outcome, copy, example, steps }, i) => (
         <div key={name} className="offer">
-          <button
-            className="rowBtn"
-            aria-expanded={active === i}
-            aria-controls={"offer" + i}
-            onClick={() => set(i === active ? null : i)}
-          >
-            <span className="label">0{i + 1}</span>
-            <Icon strokeWidth={1.35} />
-            <strong>{name}</strong>
-            <span className="outcome">{outcome}</span>
-            <span className="cost">
-              {name === "AI Front Desk" ? (
-                <>
-                  {range(PRODUCTS.map((p) => p.monthlyPrice))}/mo
-                  <small>
-                    {range(PRODUCTS.map((p) => p.setupPrice))} setup
-                  </small>
-                </>
-              ) : (
-                "Custom quote"
-              )}
-            </span>
-            {active === i ? <Minus /> : <Plus />}
-          </button>
+          <div className="offerSummary">
+            <button
+              className="rowBtn"
+              aria-expanded={active === i}
+              aria-controls={"offer" + i}
+              onClick={() => set(i === active ? null : i)}
+            >
+              <span className="label">0{i + 1}</span>
+              <Icon strokeWidth={1.35} />
+              <strong>{name}</strong>
+              <span className="outcome">{outcome}</span>
+              <span className="cost">
+                {name === "AI Front Desk" ? (
+                  <>
+                    {range(PRODUCTS.map((p) => p.monthlyPrice))}/mo
+                    <small>
+                      {range(PRODUCTS.map((p) => p.setupPrice))} setup
+                    </small>
+                  </>
+                ) : (
+                  "Custom quote"
+                )}
+              </span>
+              {active === i ? <Minus /> : <Plus />}
+            </button>
+            <button
+              className="pill"
+              aria-label={`Request a meeting about ${name}`}
+              onClick={() => onMeet(name)}
+            >
+              Request a meeting <ArrowUpRight />
+            </button>
+          </div>
           <div id={"offer" + i} hidden={active !== i}>
             <div className="detail">
               <div>
                 <h3>{line}</h3>
                 <p>{copy}</p>
-                <button className="pill" onClick={() => onMeet(name)}>
-                  Request a meeting <ArrowUpRight />
-                </button>
               </div>
               <div className="sample">
                 <div className="sequence">
@@ -117,31 +118,13 @@ export function MenuSection({
                 <p>{example}</p>
               </div>
             </div>
-            {name === "AI Front Desk" && (
-              <div className="plans">
-                {PRODUCTS.map((p) => (
-                  <button key={p.id} onClick={() => onPlan(p.id)}>
-                    <strong>{p.name} ↗</strong>
-                    <span>
-                      {formatUsd(p.monthlyPrice)}/month ·{" "}
-                      {formatUsd(p.setupPrice)} setup
-                    </span>
-                    <span>{p.description}</span>
-                    <span>
-                      First year including setup ·{" "}
-                      {formatUsd(p.setupPrice + 12 * p.monthlyPrice)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       ))}
       <p className="terms">
         Custom quotes reflect the number of apps, data sources, users and
-        hardware required. Front desk plans include a separate setup fee and are
-        month-to-month.
+        hardware required. AI Front Desk is month-to-month with a one-time setup
+        fee. Pricing depends on the tasks you choose.
       </p>
     </section>
   );

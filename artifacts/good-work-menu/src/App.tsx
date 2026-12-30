@@ -333,7 +333,7 @@ function Home({ startReady = false }: { startReady?: boolean }) {
 
   return (
     <>
-      <Studio blocked={startReady} meet={topic=>openInquiry(CUSTOM_PRODUCT.id,topic)} plan={id=>{openInquiry(id);setDialogMode('ready')}} />
+      <Studio blocked={startReady} meet={topic=>openInquiry(CUSTOM_PRODUCT.id,topic)} />
       <InquiryDialog project={project} open={inquiryOpen} onOpenChange={changeInquiryOpen} serviceId={selectedService} initialMode={dialogMode} />
     </>
   );

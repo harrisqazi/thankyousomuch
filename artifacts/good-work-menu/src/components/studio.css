@@ -217,19 +217,23 @@
 .studio .menuHead {
   border-bottom: 1px solid var(--ink);
 }
+.studio #menu {
+  --meeting-width: 182px;
+}
 .studio .offer {
   border-bottom: 1px solid var(--line);
 }
 .studio .chartHead,
 .studio .rowBtn {
   display: grid;
-  grid-template-columns: 4% 5% 34% 36% 1fr 25px;
+  grid-template-columns: 4% 5% 31% 1fr max(150px, 18%) 25px;
   padding: 0 1.5%;
   width: 100%;
   align-items: center;
   text-align: left;
 }
 .studio .chartHead {
+  width: calc(100% - var(--meeting-width) - 14px);
   height: 42px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
@@ -243,6 +247,8 @@
   padding-right: 1.4vw;
 }
 .studio .rowBtn {
+  min-width: 0;
+  padding-block: 16px;
   min-height: clamp(84px, 11vh, 122px);
   transition:
     background 0.18s,
@@ -270,8 +276,7 @@
   font-size: clamp(14px, 1.18vw, 19px);
   font-weight: 600;
 }
-.studio .rowBtn:is(:hover, :focus-visible, :active),
-.studio .plans button:is(:hover, :focus-visible, :active) {
+.studio .rowBtn:is(:hover, :focus-visible, :active) {
   background: #cf1427;
   color: white;
 }
@@ -300,8 +305,20 @@
   align-items: center;
   animation: rise 0.25s both;
 }
-.studio .detail .pill {
-  margin-top: 18px;
+.studio .offerSummary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.studio .offerSummary .pill {
+  flex: 0 0 var(--meeting-width);
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.studio .offerSummary .pill:hover {
+  background: #cf1427;
+  color: white;
 }
 .studio .sample {
   border: 1px solid var(--line);
@@ -322,24 +339,6 @@
   content: " →";
   margin-left: 6px;
 }
-.studio .plans {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  padding-bottom: 25px;
-}
-.studio .plans button {
-  text-align: left;
-  border: 1px solid var(--line);
-  padding: 18px;
-  border-radius: 12px;
-}
-.studio .plans span {
-  display: block;
-  font-size: 14px;
-  margin-top: 6px;
-}
-.studio .plans button:hover,
 .studio .mode:hover {
   background: var(--ink);
   color: var(--paper);
@@ -469,8 +468,12 @@ body .dialog-panel .field {
   .studio .sample {
     padding: 16px;
   }
-  .studio .plans {
-    grid-template-columns: 1fr;
+  .studio .offerSummary {
+    display: block;
+    padding-bottom: 16px;
+  }
+  .studio .offerSummary .pill {
+    margin-left: 33px;
   }
   .studio .pill {
     gap: 8px;
@@ -563,7 +566,7 @@ body .dialog-panel .field {
 @media (min-width: 851px) and (max-width: 1080px) {
   .studio .chartHead,
   .studio .rowBtn {
-    grid-template-columns: 4% 5% 32% 32% 1fr 24px;
+    grid-template-columns: 4% 5% 30% 1fr 140px 24px;
   }
 }
 .studio .rail > .brand {
