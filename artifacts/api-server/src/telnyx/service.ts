@@ -130,6 +130,7 @@ function phoneOf(value: unknown): string | undefined {
     && typeof (value as { phone_number?: unknown }).phone_number === "string") {
     return phoneOf((value as { phone_number: string }).phone_number);
   }
+  return undefined;
 }
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value)

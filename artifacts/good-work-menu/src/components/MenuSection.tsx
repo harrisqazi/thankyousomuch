@@ -16,8 +16,6 @@ function range(values: number[]) {
 const offers = [
   {
     name: "AI Front Desk",
-    setup: null,
-    monthly: null,
     Icon: AudioLines,
     line: "Give missed calls a second chance.",
     outcome: "Follow up on missed calls by text.",
@@ -28,8 +26,6 @@ const offers = [
   },
   {
     name: "Workflow Automation",
-    setup: 2500,
-    monthly: 399,
     Icon: Workflow,
     line: "Enter it once.",
     outcome: "Move work between apps without retyping it.",
@@ -40,8 +36,6 @@ const offers = [
   },
   {
     name: "Company Knowledge Assistant",
-    setup: 5000,
-    monthly: 699,
     Icon: Files,
     line: "A thousand files. One question.",
     outcome: "Ask a question. Get answers linked to your company’s files.",
@@ -52,8 +46,6 @@ const offers = [
   },
   {
     name: "On-site Private AI",
-    setup: null,
-    monthly: null,
     Icon: Cpu,
     line: "Your hardware. Your rules.",
     outcome: "Your own GPU server with AI hosted locally.",
@@ -81,90 +73,75 @@ export function MenuSection({
         <span>What you get</span>
         <span>Pricing</span>
       </div>
-      {offers.map(
-        (
-          { name, Icon, line, outcome, copy, example, steps, setup, monthly },
-          i,
-        ) => (
-          <div key={name} className="offer">
-            <button
-              className="rowBtn"
-              aria-expanded={active === i}
-              aria-controls={"offer" + i}
-              onClick={() => set(i === active ? null : i)}
-            >
-              <span className="label">0{i + 1}</span>
-              <Icon strokeWidth={1.35} />
-              <strong>{name}</strong>
-              <span className="outcome">{outcome}</span>
-              <span className="cost">
-                {name === "AI Front Desk" ? (
-                  <>
-                    {range(PRODUCTS.map((p) => p.monthlyPrice))}/mo
-                    <small>
-                      {range(PRODUCTS.map((p) => p.setupPrice))} setup
-                    </small>
-                  </>
-                ) : monthly && setup ? (
-                  <>
-                    {formatUsd(monthly)}/mo
-                    <small>{formatUsd(setup)} setup</small>
-                  </>
-                ) : (
-                  "Custom quote"
-                )}
-              </span>
-              {active === i ? <Minus /> : <Plus />}
-            </button>
-            <div id={"offer" + i} hidden={active !== i}>
-              <div className="detail">
-                <div>
-                  <h3>{line}</h3>
-                  <p>{copy}</p>
-                  {monthly && setup && (
-                    <p className="year">
-                      First year including setup ·{" "}
-                      {formatUsd(setup + 12 * monthly)}
-                    </p>
-                  )}
-                  <button className="pill" onClick={() => onMeet(name)}>
-                    Request a meeting <ArrowUpRight />
-                  </button>
-                </div>
-                <div className="sample">
-                  <div className="sequence">
-                    {steps.map((s) => (
-                      <span key={s}>{s}</span>
-                    ))}
-                  </div>
-                  <p>{example}</p>
-                </div>
+      {offers.map(({ name, Icon, line, outcome, copy, example, steps }, i) => (
+        <div key={name} className="offer">
+          <button
+            className="rowBtn"
+            aria-expanded={active === i}
+            aria-controls={"offer" + i}
+            onClick={() => set(i === active ? null : i)}
+          >
+            <span className="label">0{i + 1}</span>
+            <Icon strokeWidth={1.35} />
+            <strong>{name}</strong>
+            <span className="outcome">{outcome}</span>
+            <span className="cost">
+              {name === "AI Front Desk" ? (
+                <>
+                  {range(PRODUCTS.map((p) => p.monthlyPrice))}/mo
+                  <small>
+                    {range(PRODUCTS.map((p) => p.setupPrice))} setup
+                  </small>
+                </>
+              ) : (
+                "Custom quote"
+              )}
+            </span>
+            {active === i ? <Minus /> : <Plus />}
+          </button>
+          <div id={"offer" + i} hidden={active !== i}>
+            <div className="detail">
+              <div>
+                <h3>{line}</h3>
+                <p>{copy}</p>
+                <button className="pill" onClick={() => onMeet(name)}>
+                  Request a meeting <ArrowUpRight />
+                </button>
               </div>
-              {name === "AI Front Desk" && (
-                <div className="plans">
-                  {PRODUCTS.map((p) => (
-                    <button key={p.id} onClick={() => onPlan(p.id)}>
-                      <strong>{p.name} ↗</strong>
-                      <span>
-                        {formatUsd(p.monthlyPrice)}/month ·{" "}
-                        {formatUsd(p.setupPrice)} setup
-                      </span>
-                      <span>{p.description}</span>
-                      <span>
-                        First year including setup ·{" "}
-                        {formatUsd(p.setupPrice + 12 * p.monthlyPrice)}
-                      </span>
-                    </button>
+              <div className="sample">
+                <div className="sequence">
+                  {steps.map((s) => (
+                    <span key={s}>{s}</span>
                   ))}
                 </div>
-              )}
+                <p>{example}</p>
+              </div>
             </div>
+            {name === "AI Front Desk" && (
+              <div className="plans">
+                {PRODUCTS.map((p) => (
+                  <button key={p.id} onClick={() => onPlan(p.id)}>
+                    <strong>{p.name} ↗</strong>
+                    <span>
+                      {formatUsd(p.monthlyPrice)}/month ·{" "}
+                      {formatUsd(p.setupPrice)} setup
+                    </span>
+                    <span>{p.description}</span>
+                    <span>
+                      First year including setup ·{" "}
+                      {formatUsd(p.setupPrice + 12 * p.monthlyPrice)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        ),
-      )}
+        </div>
+      ))}
       <p className="terms">
-        Select a service for details. Front desk plans include a separate setup
-        fee and are month-to-month.
+        Custom quotes reflect the number of apps, data sources, users and
+        hardware required. Front desk plans include a separate setup fee and are
+        month-to-month.
       </p>
     </section>
   );

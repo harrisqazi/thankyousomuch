@@ -22,6 +22,8 @@
     { "source": "/privacy/", "destination": "/privacy.html" },
     { "source": "/sms-terms", "destination": "/sms-terms.html" },
     { "source": "/sms-terms/", "destination": "/sms-terms.html" },
+    { "source": "/commons", "destination": "/index.html" },
+    { "source": "/commons/:slug", "destination": "/index.html" },
     { "source": "/start", "destination": "/index.html" },
     { "source": "/start/", "destination": "/index.html" },
     { "source": "/checkout/success", "destination": "/index.html" },

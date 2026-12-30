@@ -17,7 +17,7 @@ test("real PostgreSQL + signed HTTP forms persist consent atomically and dry-run
   process.env.TELNYX_BUSINESSES_JSON = JSON.stringify([business]);
   process.env.TELNYX_SMS_ENABLED = "false";
   const { createTelnyxRouter } = await import("./routes");
-  const app = express(); app.use(createTelnyxRouter(() => {}));
+  const app = express(); app.use(createTelnyxRouter(async () => ({ smsSends: [] })));
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>(resolve => server.once("listening", resolve));
   const address = server.address(); assert.ok(address && typeof address !== "string");

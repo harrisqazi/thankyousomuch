@@ -64,10 +64,8 @@ export function Intelligence({ night }: { night: boolean }) {
           Math.round(10 * (1 - j / size) + 5 * Math.sin(i + j * 0.4));
         const gray = night ? 253 - shade : shade;
         ctx.fillStyle =
-          phase > 0.22 && phase < 0.8
-            ? night
-              ? "#555"
-              : "#bbb"
+          phase > 0.08 && phase < 0.94
+            ? "#e31529"
             : "rgb(" + gray + "," + gray + "," + gray + ")";
         ctx.beginPath();
         for (let k = 0; k < 4; k++) {

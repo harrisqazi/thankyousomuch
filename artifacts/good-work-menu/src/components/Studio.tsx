@@ -16,6 +16,7 @@ import {
   CONTACT_NUMBER_DISPLAY,
   CONTACT_NUMBER_E164,
 } from "../legal-copy";
+import { Commons } from "./Commons";
 import "./studio.css";
 
 const lines = [
@@ -33,6 +34,7 @@ export function Studio({
   plan: (id: ProductId) => void;
   blocked: boolean;
 }) {
+  const commons = /^\/commons(?:\/|$)/.test(location.pathname);
   const [night, toggle] = useState(
     () => localStorage.getItem("tysm-mode") === "dark",
   );
@@ -43,12 +45,14 @@ export function Studio({
     return () => document.body.classList.remove("tysm-night");
   }, [night]);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (commons || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
     const cycle = setInterval(() => set((n) => (n + 1) % lines.length), 2200);
     return () => clearInterval(cycle);
   }, []);
   useEffect(() => {
     if (
+      commons ||
       blocked ||
       location.hash ||
       scrollY > 8 ||
@@ -81,13 +85,31 @@ export function Studio({
     <div className="studio" id="top">
       <header>
         <div className="rail">
-          <a className="brand" href="#top" aria-label="Thank You So Much home">
+          <button
+            className="mode"
+            aria-label={night ? "Light mode" : "Dark mode"}
+            onClick={() => toggle(!night)}
+          >
+            {night ? <Sun /> : <Moon />}
+          </button>
+          <a
+            className="brand"
+            href={commons ? "/" : "#top"}
+            aria-label="Thank You So Much home"
+          >
             <b>TYSM</b>
             <span>Thank You So Much.</span>
           </a>
           <nav>
-            <a className="navMenu" href="#menu">
+            <a className="navMenu" href="/#menu">
               Menu
+            </a>
+            <a
+              className="commonsLink"
+              aria-current={commons ? "page" : undefined}
+              href="/commons"
+            >
+              Commons
             </a>
             <a
               className="textHelp"
@@ -97,13 +119,6 @@ export function Studio({
               <MessageCircle />
               {HEADER_SMS_LABEL}
             </a>
-            <button
-              className="mode"
-              aria-label={night ? "Light mode" : "Dark mode"}
-              onClick={() => toggle(!night)}
-            >
-              {night ? <Sun /> : <Moon />}
-            </button>
             <button className="pill" onClick={talk}>
               Meet us <ArrowUpRight />
             </button>
@@ -111,57 +126,65 @@ export function Studio({
         </div>
       </header>
       <main>
-        <section className="intro">
-          <div className="statement">
-            <div className="label kicker">
-              Custom AI for <span key={line}>{lines[line]}</span>
-            </div>
-            <h1>
-              Own your
-              <br />
-              intelligence.
-            </h1>
-            <p>
-              Put your company’s knowledge to work. We build AI that finds
-              answers, handles routine tasks and runs on hardware you can own.
-            </p>
-            <div className="actions">
+        {commons ? (
+          <Commons />
+        ) : (
+          <>
+            <section className="intro">
+              <div className="statement">
+                <div className="label kicker">
+                  Custom AI for <span key={line}>{lines[line]}</span>
+                </div>
+                <h1>
+                  Own your
+                  <br />
+                  intelligence.
+                </h1>
+                <p>
+                  Put your company’s knowledge to work. We build AI that finds
+                  answers, handles routine tasks and runs on hardware you can
+                  own.
+                </p>
+                <div className="actions">
+                  <button className="pill" onClick={talk}>
+                    Request a meeting <ArrowUpRight />
+                  </button>
+                  <a href="#menu">
+                    Explore services <ArrowDown />
+                  </a>
+                </div>
+              </div>
+              <div className="figure">
+                <Intelligence night={night} />
+              </div>
+              <div className="base label">
+                <span>01 / 02 &nbsp; Overview</span>
+                <a href="#menu">
+                  Menu <ArrowDown />
+                </a>
+              </div>
+            </section>
+            <MenuSection onMeet={meet} onPlan={plan} />
+            <section className="closing">
+              <h2>
+                Get your customers saying
+                <br /> <strong>“THANK YOU SO MUCH.”</strong>
+              </h2>
+              <p>
+                Where do your customers wait the longest? Give us 15 minutes to
+                show you how AI could speed things up.
+              </p>
               <button className="pill" onClick={talk}>
                 Request a meeting <ArrowUpRight />
               </button>
-              <a href="#menu">
-                Explore services <ArrowDown />
-              </a>
-            </div>
-          </div>
-          <div className="figure">
-            <Intelligence night={night} />
-          </div>
-          <div className="base label">
-            <span>01 / 02 &nbsp; Overview</span>
-            <a href="#menu">
-              Menu <ArrowDown />
-            </a>
-          </div>
-        </section>
-        <MenuSection onMeet={meet} onPlan={plan} />
-        <section className="closing">
-          <h2>
-            Get your customers saying
-            <br /> <strong>“THANK YOU SO MUCH.”</strong>
-          </h2>
-          <p>
-            Where do your customers wait the longest? Give us 15 minutes to show
-            you how AI could speed things up.
-          </p>
-          <button className="pill" onClick={talk}>
-            Request a meeting <ArrowUpRight />
-          </button>
-        </section>
+            </section>
+          </>
+        )}
       </main>
       <footer>
         <div>
           <a href="mailto:admin@thankyousomuch.ai">admin@thankyousomuch.ai</a>
+          <a href="/commons">Commons</a>
           <a href="/privacy">Privacy</a>
           <a href="/sms-terms">SMS terms</a>
           <a href="#top">Back to top ↑</a>
