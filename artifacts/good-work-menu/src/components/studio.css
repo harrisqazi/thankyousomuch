@@ -5,6 +5,19 @@
   font-weight: 200 800;
   font-display: swap;
 }
+html:has(.studio .intro) {
+  --studio-header: 79px;
+  scroll-padding-top: var(--studio-header);
+  scroll-snap-type: y mandatory;
+}
+@media (max-width: 850px) {
+  html:has(.studio .intro) { --studio-header: 65px; }
+}
+.studio:has(.intro) :is(.intro, .sheet, .closing) {
+  scroll-snap-align: start;
+}
+.studio .sheet { scroll-snap-stop: always; }
+.studio:has(.intro) footer { scroll-snap-align: end; }
 .studio {
   --paper: #fff;
   --ink: #090909;
@@ -133,7 +146,7 @@
   min-height: 42px;
 }
 .studio .intro {
-  min-height: calc(100svh - var(--bar) - 1px);
+  min-height: calc(100dvh - var(--studio-header));
   display: grid;
   grid-template-columns: 53% 47%;
   position: relative;
@@ -210,9 +223,9 @@
   border-top: 1px solid var(--line);
 }
 .studio .sheet {
-  scroll-margin-top: var(--bar);
+
   padding: 4vh 0 7vh;
-  min-height: calc(100svh - var(--bar));
+  min-height: calc(100dvh - var(--studio-header));
 }
 .studio .menuHead {
   border-bottom: 1px solid var(--ink);
