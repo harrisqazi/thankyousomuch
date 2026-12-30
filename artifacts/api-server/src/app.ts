@@ -5,6 +5,7 @@ import router from "./routes";
 import mcpMailRouter from "./routes/mcp-mail";
 import { logger } from "./lib/logger";
 import { telnyxRouter } from "./telnyx/routes";
+import { mountVisitorAnalytics } from "./visitor-analytics";
 import { mcpParseError, mountMcp } from "./mcp/admin-mcp";
 
 const app: Express = express();
@@ -39,6 +40,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/mcp-mail", mcpMailRouter);
 app.use("/api", router);
+mountVisitorAnalytics(app);
 mountMcp(app);
 app.use(mcpParseError);
 
