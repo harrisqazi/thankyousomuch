@@ -15,6 +15,7 @@ const offers = [
     name: "Private AI",
     Icon: Cpu,
     line: "Your hardware. Your rules.",
+    outcome: "Run AI on a GPU server you own.",
     copy: "Run a model on a GPU server in your office. We size the hardware, install the model, configure access and train your team.",
     example: "A law firm searches restricted files on its own network.",
     steps: ["Local files", "GPU server", "Private chat"],
@@ -23,6 +24,7 @@ const offers = [
     name: "Document intelligence",
     Icon: Files,
     line: "A thousand files. One question.",
+    outcome: "Search email, PDFs and drives with source links.",
     copy: "Bring email, scanned PDFs and shared drives into one search. Check each answer against the original page and limit access by matter.",
     example:
       "An attorney asks when treatment began and opens the record behind the date.",
@@ -32,6 +34,7 @@ const offers = [
     name: "Workflow automation",
     Icon: Workflow,
     line: "Enter it once.",
+    outcome: "Move work between apps without retyping it.",
     copy: "Connect the software you already use. Choose what should happen automatically and where a person needs to approve the next step.",
     example:
       "A signed estimate becomes a crew work order and a draft invoice for review.",
@@ -41,6 +44,7 @@ const offers = [
     name: "AI front desk",
     Icon: AudioLines,
     line: "Give missed calls a second chance.",
+    outcome: "Follow up on missed calls by text.",
     copy: "Forward unanswered calls to a dedicated number. Callers can opt in to a text conversation and leave details for your team.",
     example:
       "While you’re with a client, a new caller requests a callback by text.",
@@ -54,14 +58,19 @@ export function MenuSection({
   onMeet: (name: string) => void;
   onPlan: (id: ProductId) => void;
 }) {
-  const [active, set] = useState<number | null>(0);
+  const [active, set] = useState<number | null>(null);
   return (
     <section id="menu" className="sheet">
       <div className="menuHead">
         <h2>Menu.</h2>
         <span className="label">02 / 02 &nbsp; Services</span>
       </div>
-      {offers.map(({ name, Icon, line, copy, example, steps }, i) => (
+      <div className="chartHead label" aria-hidden="true">
+        <span>Service</span>
+        <span>What you get</span>
+        <span>Pricing</span>
+      </div>
+      {offers.map(({ name, Icon, line, outcome, copy, example, steps }, i) => (
         <div key={name} className="offer">
           <button
             className="rowBtn"
@@ -72,12 +81,20 @@ export function MenuSection({
             <span className="label">0{i + 1}</span>
             <Icon strokeWidth={1.35} />
             <strong>{name}</strong>
-            <span>{line}</span>
+            <span className="outcome">{outcome}</span>
+            <span className="cost">
+              {i === 3
+                ? "From " +
+                  formatUsd(Math.min(...PRODUCTS.map((p) => p.monthlyPrice))) +
+                  "/mo"
+                : "Custom quote"}
+            </span>
             {active === i ? <Minus /> : <Plus />}
           </button>
           <div id={"offer" + i} hidden={active !== i}>
             <div className="detail">
               <div>
+                <h3>{line}</h3>
                 <p>{copy}</p>
                 <button className="pill" onClick={() => onMeet(name)}>
                   Request a meeting <ArrowUpRight />
@@ -110,8 +127,8 @@ export function MenuSection({
         </div>
       ))}
       <p className="terms">
-        Custom projects are quoted individually. Front desk plans are
-        month-to-month.
+        Select a service for details. Front desk plans include a separate setup
+        fee and are month-to-month.
       </p>
     </section>
   );

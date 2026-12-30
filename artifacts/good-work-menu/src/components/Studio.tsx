@@ -1,10 +1,18 @@
 import { useState, useEffect } from "react";
-import { ArrowUpRight, ArrowDown, Moon, Sun } from "lucide-react";
+import {
+  ArrowUpRight,
+  ArrowDown,
+  Moon,
+  Sun,
+  MessageCircle,
+} from "lucide-react";
 import type { ProductId } from "@workspace/api-zod";
 import { MenuSection } from "./MenuSection";
 import { Intelligence } from "./Intelligence";
 import {
   LEAD_MAGNET_DISCLOSURE,
+  CONTACT_SMS_HREF,
+  HEADER_SMS_LABEL,
   CONTACT_NUMBER_DISPLAY,
   CONTACT_NUMBER_E164,
 } from "../legal-copy";
@@ -78,7 +86,17 @@ export function Studio({
             <span>Thank You So Much.</span>
           </a>
           <nav>
-            <a href="#menu">Menu</a>
+            <a className="navMenu" href="#menu">
+              Menu
+            </a>
+            <a
+              className="textHelp"
+              href={CONTACT_SMS_HREF}
+              title={"Text " + CONTACT_NUMBER_DISPLAY}
+            >
+              <MessageCircle />
+              {HEADER_SMS_LABEL}
+            </a>
             <button
               className="mode"
               aria-label={night ? "Light mode" : "Dark mode"}
@@ -150,8 +168,7 @@ export function Studio({
           <a href="#top">Back to top ↑</a>
         </div>
         <p>
-          For a callback,{" "}
-          <a href={"sms:" + CONTACT_NUMBER_E164 + "?&body=HI"}>text HI</a> or{" "}
+          For a callback, <a href={CONTACT_SMS_HREF}>text us</a> or{" "}
           <a href={"tel:" + CONTACT_NUMBER_E164}>
             call {CONTACT_NUMBER_DISPLAY}
           </a>{" "}

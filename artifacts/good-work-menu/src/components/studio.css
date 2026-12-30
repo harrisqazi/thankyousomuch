@@ -212,34 +212,80 @@
 .studio .offer {
   border-bottom: 1px solid var(--line);
 }
+.studio .chartHead,
 .studio .rowBtn {
   display: grid;
+  grid-template-columns: 4% 5% 34% 36% 1fr 25px;
+  padding: 0 1.5%;
   width: 100%;
-  grid-template-columns: 4% 6% 46% 1fr 28px;
   align-items: center;
   text-align: left;
-  min-height: clamp(68px, 9vh, 106px);
-  transition: padding 0.3s;
 }
-.studio .rowBtn:hover {
-  padding-left: 8px;
-}
-.studio .rowBtn strong {
-  font-size: clamp(23px, 2.75vw, 42px);
-  font-weight: 500;
-  letter-spacing: -0.058em;
-  line-height: 1.1;
-}
-.studio .rowBtn svg {
-  width: 25px;
-  height: 25px;
-  stroke-width: 1.4;
-}
-.studio .rowBtn span {
+.studio .chartHead {
+  height: 42px;
+  border-bottom: 1px solid var(--line);
   color: var(--muted);
 }
+.studio .chartHead span:first-child {
+  grid-column: 3;
+}
+.studio .chartHead span:last-child,
+.studio .cost {
+  text-align: right;
+  padding-right: 1.4vw;
+}
+.studio .rowBtn {
+  min-height: clamp(84px, 11vh, 122px);
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.studio .rowBtn strong {
+  font-size: clamp(21px, 2.26vw, 36px);
+  font-weight: 550;
+  letter-spacing: -0.052em;
+  line-height: 1.06;
+  padding-right: 12px;
+}
+.studio .rowBtn svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.5;
+}
+.studio .outcome {
+  color: var(--muted);
+  max-width: 35ch;
+  font-size: clamp(15px, 1.18vw, 19px);
+  padding-right: 9px;
+}
+.studio .cost {
+  font-size: clamp(14px, 1.18vw, 19px);
+  font-weight: 600;
+}
+.studio .rowBtn:is(:hover, :focus-visible, :active),
+.studio .plans button:is(:hover, :focus-visible, :active) {
+  background: #cf1427;
+  color: white;
+}
+.studio .rowBtn:is(:hover, :focus-visible, :active) .outcome {
+  color: inherit;
+}
+.studio .detail h3 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin-bottom: 6px;
+}
+.studio .textHelp {
+  gap: 7px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.studio .textHelp:hover {
+  color: #dc2033;
+}
 .studio .detail {
-  padding: 6px 3% 32px 10%;
+  padding: 22px 3% 32px 10%;
   display: grid;
   grid-template-columns: 47% 44%;
   gap: 6%;
@@ -371,21 +417,46 @@ body .dialog-panel .field {
     padding: 5px 0 24px;
     gap: 18px;
   }
-  .studio .rowBtn {
-    grid-template-columns: 9% 1fr 24px;
-    row-gap: 5px;
-    padding: 18px 0;
-  }
-  .studio .rowBtn .label {
+  .studio .chartHead,
+  .studio .rowBtn .label,
+  .studio nav .navMenu {
     display: none;
   }
-  .studio .rowBtn span:last-of-type {
-    grid-row: 2;
-    grid-column: 2;
-    font-size: 14px;
+  .studio .rowBtn {
+    grid-template-columns: 27px 1fr 20px;
+    row-gap: 6px;
+    padding: 16px 6px;
+    min-height: 0;
+  }
+  .studio .rowBtn strong {
+    font-size: clamp(19px, 5.7vw, 25px);
+    padding: 0;
   }
   .studio .rowBtn svg {
-    width: 19px;
+    width: 18px;
+    height: 18px;
+  }
+  .studio .rowBtn svg:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .studio .outcome,
+  .studio .cost {
+    grid-column: 2 / 4;
+    max-width: none;
+    font-size: 14px;
+    text-align: left;
+    padding: 0;
+  }
+  .studio .cost {
+    font-size: 13px;
+  }
+  .studio .textHelp {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .studio .detail {
+    padding-top: 16px;
   }
   .studio .sample {
     padding: 16px;
@@ -433,5 +504,14 @@ body .dialog-panel .field {
   .studio * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (max-width: 540px) {
+  .studio nav .pill {
+    display: none;
+  }
+  .studio .textHelp {
+    font-size: 14px;
   }
 }
