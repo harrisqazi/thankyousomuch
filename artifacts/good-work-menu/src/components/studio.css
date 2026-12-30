@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
 .studio {
   --paper: #fff;
   --ink: #090909;
@@ -7,7 +14,8 @@
   background: var(--paper);
   color: var(--ink);
   font:
-    16px/1.45 "Helvetica Neue",
+    16px/1.45 Manrope,
+    "Helvetica Neue",
     Arial,
     sans-serif;
   letter-spacing: -0.018em;
@@ -161,10 +169,10 @@
 }
 .studio h1,
 .studio h2 {
-  font-size: clamp(54px, 8.25vw, 132px);
-  font-weight: 600;
+  font-size: clamp(54px, 8vw, 128px);
+  font-weight: 760;
   line-height: 0.94;
-  letter-spacing: -0.085em;
+  letter-spacing: -0.075em;
   margin: 26px 0;
 }
 .studio h2 {
@@ -242,7 +250,7 @@
 }
 .studio .rowBtn strong {
   font-size: clamp(21px, 2.26vw, 36px);
-  font-weight: 550;
+  font-weight: 690;
   letter-spacing: -0.052em;
   line-height: 1.06;
   padding-right: 12px;
@@ -364,14 +372,14 @@ body .dialog-panel {
   filter: grayscale(1);
   box-shadow: 0 15px 60px #0003;
   border-radius: 20px;
-  font-family: Arial, sans-serif;
+  font-family: Manrope, Arial, sans-serif;
   letter-spacing: -0.02em;
 }
 body.tysm-night .dialog-panel {
   filter: grayscale(1) invert(1);
 }
 body .dialog-panel .display {
-  font-family: Arial, sans-serif;
+  font-family: Manrope, Arial, sans-serif;
   font-weight: 700;
 }
 body .dialog-panel .primary-button {
@@ -513,5 +521,48 @@ body .dialog-panel .field {
   }
   .studio .textHelp {
     font-size: 14px;
+  }
+}
+
+.studio .cost {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.studio .cost small {
+  display: block;
+  font-size: 0.82em;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.studio .year {
+  font-weight: 700;
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.studio .closing h2 {
+  font-size: clamp(32px, 5.9vw, 96px);
+  line-height: 1.12;
+  letter-spacing: -0.065em;
+}
+.studio .closing h2 strong {
+  font-weight: 800;
+}
+@media (max-width: 850px) {
+  .studio .cost small {
+    display: inline;
+    font-size: inherit;
+  }
+  .studio .cost small:before {
+    content: " · ";
+  }
+  .studio .cost {
+    white-space: normal;
+  }
+}
+@media (min-width: 851px) and (max-width: 1080px) {
+  .studio .chartHead,
+  .studio .rowBtn {
+    grid-template-columns: 4% 5% 32% 32% 1fr 24px;
   }
 }

@@ -147,13 +147,12 @@ export function Studio({
         <MenuSection onMeet={meet} onPlan={plan} />
         <section className="closing">
           <h2>
-            What did you
-            <br />
-            do twice today?
+            Get your customers saying
+            <br /> <strong>“THANK YOU SO MUCH.”</strong>
           </h2>
           <p>
-            Show us one repetitive task. We’ll walk through what we can automate
-            in a 15-minute call.
+            Where do your customers wait the longest? Give us 15 minutes to show
+            you how AI could speed things up.
           </p>
           <button className="pill" onClick={talk}>
             Request a meeting <ArrowUpRight />
