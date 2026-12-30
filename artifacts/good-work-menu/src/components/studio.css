@@ -1,0 +1,437 @@
+.studio {
+  --paper: #fff;
+  --ink: #090909;
+  --line: #ddd;
+  --muted: #606060;
+  --bar: 78px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.45 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.018em;
+}
+.tysm-night .studio {
+  --paper: #090909;
+  --ink: #fafafa;
+  --line: #383838;
+  --muted: #bdbdbd;
+  color-scheme: dark;
+}
+.studio *::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+.studio :focus-visible {
+  outline: 2px dashed currentColor;
+  outline-offset: 4px;
+}
+.studio header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.studio .rail,
+.studio main,
+.studio footer {
+  width: min(88%, 1420px);
+  margin: auto;
+}
+.studio .rail,
+.studio nav,
+.studio .brand,
+.studio .pill,
+.studio .actions,
+.studio .base,
+.studio .menuHead,
+.studio a,
+.studio footer div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.studio .rail,
+.studio .base,
+.studio .menuHead {
+  justify-content: space-between;
+}
+.studio .rail {
+  height: var(--bar);
+}
+.studio .brand {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  font-size: 19px;
+}
+.studio .brand b {
+  background: #d61426;
+  color: white;
+  font:
+    1000 17px/1 Arial,
+    sans-serif;
+  letter-spacing: -0.09em;
+  border-radius: 10px;
+  padding: 10px 11px;
+  box-shadow:
+    inset 0 2px 3px #ffffff55,
+    inset 0 -2px 2px #0002;
+}
+.tysm-night .brand b {
+  background: white;
+  color: #090909;
+}
+.studio nav,
+.studio .actions {
+  gap: 24px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.studio svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.studio .mode {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.studio .pill {
+  display: inline-flex;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 21px;
+  min-height: 47px;
+  border-radius: 40px;
+  gap: 18px;
+  transition: transform 0.25s;
+}
+.studio .pill:hover {
+  transform: translateY(-3px);
+}
+.studio .pill:focus-visible {
+  outline-color: var(--ink);
+}
+.studio nav .pill {
+  min-height: 42px;
+}
+.studio .intro {
+  min-height: calc(100svh - var(--bar) - 1px);
+  display: grid;
+  grid-template-columns: 53% 47%;
+  position: relative;
+  align-items: center;
+  padding: 40px 0 72px;
+}
+.studio .label,
+.studio .sequence {
+  font:
+    normal 11px/1.5 "DM Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.studio .kicker span {
+  display: inline-block;
+  animation: rise 0.4s both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.studio .kicker:before {
+  content: "";
+  display: inline-block;
+  background: currentColor;
+  border-radius: 100%;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+}
+.studio h1,
+.studio h2 {
+  font-size: clamp(54px, 8.25vw, 132px);
+  font-weight: 600;
+  line-height: 0.94;
+  letter-spacing: -0.085em;
+  margin: 26px 0;
+}
+.studio h2 {
+  font-size: clamp(52px, 6.2vw, 100px);
+}
+.studio p {
+  color: var(--muted);
+  max-width: 47ch;
+  line-height: 1.5;
+}
+.studio .statement p,
+.studio .closing p {
+  font-size: clamp(17px, 1.42vw, 23px);
+  max-width: 40ch;
+  margin-bottom: 30px;
+  letter-spacing: -0.024em;
+}
+.studio .figure {
+  display: grid;
+  place-items: center;
+}
+.voxel {
+  width: min(100%, 67svh);
+  height: auto;
+  aspect-ratio: 1;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.studio .base {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 65px;
+  border-top: 1px solid var(--line);
+}
+.studio .sheet {
+  scroll-margin-top: var(--bar);
+  padding: 4vh 0 7vh;
+  min-height: calc(100svh - var(--bar));
+}
+.studio .menuHead {
+  border-bottom: 1px solid var(--ink);
+}
+.studio .offer {
+  border-bottom: 1px solid var(--line);
+}
+.studio .rowBtn {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 4% 6% 46% 1fr 28px;
+  align-items: center;
+  text-align: left;
+  min-height: clamp(68px, 9vh, 106px);
+  transition: padding 0.3s;
+}
+.studio .rowBtn:hover {
+  padding-left: 8px;
+}
+.studio .rowBtn strong {
+  font-size: clamp(23px, 2.75vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.058em;
+  line-height: 1.1;
+}
+.studio .rowBtn svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.4;
+}
+.studio .rowBtn span {
+  color: var(--muted);
+}
+.studio .detail {
+  padding: 6px 3% 32px 10%;
+  display: grid;
+  grid-template-columns: 47% 44%;
+  gap: 6%;
+  align-items: center;
+  animation: rise 0.25s both;
+}
+.studio .detail .pill {
+  margin-top: 18px;
+}
+.studio .sample {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+}
+.studio .sample p {
+  font-size: 15px;
+}
+.studio .sequence {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sequence span:not(:last-child):after {
+  content: " →";
+  margin-left: 6px;
+}
+.studio .plans {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding-bottom: 25px;
+}
+.studio .plans button {
+  text-align: left;
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 12px;
+}
+.studio .plans span {
+  display: block;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.studio .plans button:hover,
+.studio .mode:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.studio .terms,
+.studio footer p {
+  font-size: 13px;
+  max-width: 95ch;
+  margin-top: 20px;
+}
+.studio .closing {
+  border-top: 1px solid var(--line);
+  padding: 10vh 0 14vh;
+}
+.studio footer {
+  padding: 32px 0 55px;
+  border-top: 1px solid var(--line);
+}
+.studio footer div {
+  flex-wrap: wrap;
+  gap: 24px;
+  font-size: 14px;
+}
+.studio footer a {
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+body .dialog-panel {
+  filter: grayscale(1);
+  box-shadow: 0 15px 60px #0003;
+  border-radius: 20px;
+  font-family: Arial, sans-serif;
+  letter-spacing: -0.02em;
+}
+body.tysm-night .dialog-panel {
+  filter: grayscale(1) invert(1);
+}
+body .dialog-panel .display {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+}
+body .dialog-panel .primary-button {
+  background: black;
+  color: white;
+  border-radius: 40px;
+}
+body .dialog-panel .field {
+  border-radius: 8px;
+}
+@media (max-width: 850px) {
+  .studio {
+    --bar: 64px;
+  }
+  .studio .brand span {
+    display: none;
+  }
+  .studio .intro {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 36px 0 61px;
+  }
+  .studio .actions {
+    justify-content: center;
+    gap: 14px;
+  }
+  .studio .statement p {
+    margin: 0 auto 20px;
+  }
+  .studio h1 {
+    font-size: clamp(45px, 12.5vw, 82px);
+    margin: 16px 0;
+  }
+  .voxel {
+    width: min(68vw, 36svh);
+  }
+  .studio .base {
+    height: 44px;
+  }
+  .studio .detail {
+    grid-template-columns: 1fr;
+    padding: 5px 0 24px;
+    gap: 18px;
+  }
+  .studio .rowBtn {
+    grid-template-columns: 9% 1fr 24px;
+    row-gap: 5px;
+    padding: 18px 0;
+  }
+  .studio .rowBtn .label {
+    display: none;
+  }
+  .studio .rowBtn span:last-of-type {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: 14px;
+  }
+  .studio .rowBtn svg {
+    width: 19px;
+  }
+  .studio .sample {
+    padding: 16px;
+  }
+  .studio .plans {
+    grid-template-columns: 1fr;
+  }
+  .studio .pill {
+    gap: 8px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .studio nav {
+    gap: 12px;
+  }
+  .studio .menuHead .label {
+    font-size: 9px;
+  }
+  .studio .actions a {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .studio .sheet {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 390px) {
+  .studio .actions {
+    flex-wrap: wrap;
+  }
+  .studio nav {
+    gap: 8px;
+  }
+  .studio .rail {
+    width: 94%;
+  }
+  .studio .statement p {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.studio) {
+    scroll-behavior: auto;
+  }
+  .studio * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
