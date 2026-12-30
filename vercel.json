@@ -3,6 +3,8 @@
   "buildCommand": "pnpm --filter @workspace/api-server run build && PORT=3000 BASE_PATH=/ pnpm --filter @workspace/good-work-menu run build",
   "outputDirectory": "artifacts/good-work-menu/dist/public",
   "rewrites": [
+    { "source": "/analytics", "destination": "/analytics.html" },
+    { "source": "/analytics/", "destination": "/analytics.html" },
     { "source": "/mcp/mail", "destination": "/api/mcp-mail?route=/mcp/mail" },
     { "source": "/mcp/mail/", "destination": "/api/mcp-mail?route=/mcp/mail" },
     { "source": "/oauth/:path*", "destination": "/api/mcp-mail?route=/oauth/:path*" },
