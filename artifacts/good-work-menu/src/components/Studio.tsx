@@ -185,6 +185,7 @@ export function Studio({
         <div>
           <a href="mailto:admin@thankyousomuch.ai">admin@thankyousomuch.ai</a>
           <a href="/commons">Commons</a>
+          <a href="/analytics.html">Analytics</a>
           <a href="/privacy">Privacy</a>
           <a href="/sms-terms">SMS terms</a>
           <a href="#top">Back to top ↑</a>
