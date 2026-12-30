@@ -25,6 +25,33 @@
       <p>We use service providers to operate the website, store inquiries, and deliver calls, texts, and email. We do not sell your information or share mobile numbers, SMS opt-in information, or consent with third parties or affiliates for marketing or promotional purposes. Providers may process this information only as needed to operate these services.</p>
       <p>To ask about your information or request correction or deletion, email <a href="mailto:admin@thankyousomuch.ai">admin@thankyousomuch.ai</a>. We may retain records needed to honor opt-outs or meet legal obligations.</p>
       <p>SMS inquiry terms: <a href="/sms-terms">https://www.thankyousomuch.ai/sms-terms</a></p>
+    <h2>Site analytics</h2>
+      <p>We automatically measure visits, active time, referral category, device type and clicks on common actions. We use a random session ID for this browser tab and may record the visitor IP address and approximate city, region, and country derived from the IP by our hosting provider. We use these records to understand traffic patterns and improve the site; they are accessible only to authorized admins, not published or used for identity matching. We do not collect GPS or precise street location, form entries, credentials, or identifying URL query strings for analytics. The detailed report covers the latest seven days; older analytics records are pruned during reporting after 30 days. We honor Global Privacy Control and Do Not Track.</p>
+      <button type="button" id="analytics-choice">Turn off site analytics</button>
+      <span role="status" id="analytics-status"></span>
+      <script>
+        const key = 'tysm-analytics-consent-v1';
+        const choice = document.getElementById('analytics-choice');
+        const status = document.getElementById('analytics-status');
+        function updateChoice(change) {
+          try {
+            if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') {
+              choice.hidden = true;
+              status.textContent = 'Your browser has disabled analytics.';
+              return;
+            }
+            if (change) {
+              if (localStorage.getItem(key) === 'no') localStorage.removeItem(key);
+              else { localStorage.setItem(key, 'no'); sessionStorage.removeItem(key+'-session'); }
+            }
+            const off = localStorage.getItem(key) === 'no';
+            choice.textContent = off ? 'Turn on site analytics' : 'Turn off site analytics';
+            status.textContent = off ? 'Analytics is off in this browser.' : 'Analytics is on for future visits.';
+          } catch { status.textContent = 'Unable to save preferences. You can use Global Privacy Control in your browser.'; }
+        }
+        choice.onclick = () => updateChoice(true);
+        updateChoice(false);
+      </script>
     </main>
   </body>
 </html>
