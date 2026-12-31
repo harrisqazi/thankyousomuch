@@ -155,7 +155,7 @@ export function Studio({
                 <Intelligence night={night} />
               </div>
               <div className="base label">
-                <span>01 / 02 &nbsp; Overview</span>
+                <span>Overview</span>
                 <a href="#menu">
                   Menu <ArrowDown />
                 </a>
