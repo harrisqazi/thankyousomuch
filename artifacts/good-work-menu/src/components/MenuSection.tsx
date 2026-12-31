@@ -61,7 +61,7 @@ export function MenuSection({ onMeet }: { onMeet: (name: string) => void }) {
     <section id="menu" className="sheet">
       <div className="menuHead">
         <h2>Menu.</h2>
-        <span className="label">02 / 02 &nbsp; Services</span>
+        <span className="label">Services</span>
       </div>
       <div className="chartHead label" aria-hidden="true">
         <span>Service</span>
